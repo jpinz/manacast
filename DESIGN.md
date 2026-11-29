@@ -124,6 +124,7 @@ Fonts: Bricolage Grotesque (display, headline, title); Segoe UI (app-title, body
 Spacing: tight 0.4rem, small 0.5rem, related 0.75rem, standard 1rem, panel 1.25rem, section 1.5rem, wide 2rem, generous 3rem
 Radius: check 0.25rem, compact 0.35rem, landing-control 0.4rem, field 0.45rem, preview 0.6rem, panel 0.75rem
 North Star: "The Tabletop"
+Brand: The "Card & Cast" mark places a tilted yellow card carrying a `((•))` signal over an ivory outlined card on an ink tile, showing the physical card becoming its on-stream copy. It appears beside the wordmark and as the browser favicon. Construction, usage, design principles and the core flow are in brand/BRAND.md.
 Rules:
 - The Yellow Has Work Rule. Yellow marks actions, selected controls and live editing or result information; it is not restricted to buttons.
 - The Two Registers Rule. Keep Bricolage's expressive landing headings distinct from the app's compact system UI hierarchy.
@@ -148,4 +149,5 @@ Map: src/landing/main.tsx
 Map: index.html
 Map: app.html
 Map: assets/fonts/bricolage-grotesque-latin.woff2
+Map: brand/BRAND.md
 Full: .impeccable/design-full.md (read a section when you need its detail)
