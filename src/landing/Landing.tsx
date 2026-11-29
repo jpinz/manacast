@@ -1,4 +1,30 @@
-import { createSignal } from "solid-js";
+import { createSignal, onSettled } from "solid-js";
+import { parseObsOverlayEvent, toOverlayEventData } from "../obsWebSocket";
+import type { CardInfo } from "../scryfall";
+
+const SAMPLE_SESSION = "00000000000000000000000000000000";
+const SAMPLE_IMAGE = "https://cards.scryfall.io/normal/front/b/0/b0faa7f2-b547-42c4-a810-839da50dadfe.jpg?1783948669";
+const SAMPLE_CARD: CardInfo = {
+  id: "landing-example",
+  name: "Black Lotus",
+  setName: "Limited Edition Alpha",
+  setCode: "",
+  collectorNumber: "",
+  rarity: "rare",
+  imageUrl: SAMPLE_IMAGE,
+  prices: {},
+  scryfallUri: "",
+};
+const SAMPLE_SETTINGS = new URLSearchParams({
+  total: "0",
+  details: "set,rarity",
+  ipos: "0.73,0.06,0.18,0.446",
+  npos: "0.72,0.54,0.26,0.12",
+  dpos: "0.72,0.68,0.26,0.18",
+  ts: "36",
+  nts: "44",
+  dts: "32",
+}).toString();
 
 function Arrow() {
   return (
@@ -12,8 +38,8 @@ function SampleCard() {
   return (
     <img
       class="landing-card"
-      src="https://cards.scryfall.io/normal/front/b/0/b0faa7f2-b547-42c4-a810-839da50dadfe.jpg?1783948669"
-      alt="Black Lotus, a Magic: The Gathering card from Limited Edition Alpha"
+      src={SAMPLE_IMAGE}
+      alt=""
       width="488"
       height="680"
     />
@@ -22,6 +48,30 @@ function SampleCard() {
 
 export function Landing() {
   const [overlayVisible, setOverlayVisible] = createSignal(true);
+  const [previewScale, setPreviewScale] = createSignal(1);
+  let previewFrame: HTMLIFrameElement | undefined;
+  let previewStage: HTMLDivElement | undefined;
+
+  onSettled(() => {
+    const onMessage = (message: MessageEvent) => {
+      if (message.origin !== window.location.origin || message.source !== previewFrame?.contentWindow) return;
+      const event = parseObsOverlayEvent(message.data);
+      if (event?.type !== "ready" || event.sessionId !== SAMPLE_SESSION) return;
+      previewFrame.contentWindow?.postMessage(toOverlayEventData({
+        type: "settings", sessionId: SAMPLE_SESSION, settings: SAMPLE_SETTINGS,
+      }), window.location.origin);
+      previewFrame.contentWindow?.postMessage(toOverlayEventData({
+        type: "card", sessionId: SAMPLE_SESSION, card: SAMPLE_CARD, confidence: null,
+      }), window.location.origin);
+    };
+    window.addEventListener("message", onMessage);
+    const resize = new ResizeObserver(() => setPreviewScale((previewStage?.clientWidth ?? 0) / 1920));
+    if (previewStage) resize.observe(previewStage);
+    return () => {
+      window.removeEventListener("message", onMessage);
+      resize.disconnect();
+    };
+  });
 
   return (
     <div class="landing">
@@ -49,7 +99,7 @@ export function Landing() {
             </div>
           </div>
 
-          <div class="landing-demo" aria-label="Illustrative camera-to-overlay demonstration">
+          <div class="landing-demo" aria-label="Example stream preview">
             <div class="landing-demo__heading">
               <span>From your tabletop to their screen</span>
               <button type="button" aria-pressed={overlayVisible() ? "true" : "false"} aria-controls="demo-overlay"
@@ -58,33 +108,22 @@ export function Landing() {
                 <span class={["landing-switch", { "landing-switch--on": overlayVisible() }]} aria-hidden="true" />
               </button>
             </div>
-            <div class="landing-demo__table">
-              <div class="landing-demo__camera">
-                <div class="landing-demo__camera-label">
-                  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                    <rect x="3" y="6" width="13" height="12" rx="2" /><path d="m16 10 5-3v10l-5-3z" />
-                  </svg>
-                  Camera view
-                </div>
-                <div class="landing-demo__card-zone">
-                  <SampleCard />
-                </div>
-                <span class="landing-demo__caption">Illustrative preview. No camera is active.</span>
+            <div class="landing-demo__stage" ref={previewStage} role="img"
+              aria-label={overlayVisible()
+                ? "Example tabletop stream showing Black Lotus with its card image, name, set and rarity in the OBS overlay"
+                : "Example tabletop stream showing Black Lotus without the OBS overlay"}>
+              <div class="landing-demo__mat">
+                <div class="landing-demo__card-zone"><SampleCard /></div>
               </div>
-              <div class="landing-demo__result">
-                <div class="landing-demo__result-heading">What your viewers see <Arrow /></div>
-                <div id="demo-overlay" class={["landing-demo__overlay", { "landing-demo__overlay--hidden": !overlayVisible() }]}
-                  aria-hidden={overlayVisible() ? "false" : "true"}>
-                  <span class="landing-demo__match">Card identified</span>
-                  <strong>Black Lotus</strong>
-                  <p>Limited Edition Alpha <span aria-hidden="true">/</span> Rare</p>
-                  <div class="landing-demo__details">Card image, set, rarity<br />and available prices</div>
-                  <span class="landing-demo__source">Real card details come from Scryfall.</span>
-                </div>
-                <p class="landing-demo__waiting" hidden={overlayVisible()}>Your camera, without the overlay.<br />Show the example to see the difference.</p>
-                <p class="landing-demo__result-note">A separate, display-only Browser Source for OBS.</p>
+              <div id="demo-overlay" class={["landing-demo__overlay", { "landing-demo__overlay--hidden": !overlayVisible() }]}
+                aria-hidden="true">
+                <iframe ref={previewFrame} title="Example OBS overlay" tabindex="-1"
+                  src={`./overlay?session=${SAMPLE_SESSION}&preview=1`}
+                  style={{ transform: `scale(${previewScale()})` }} />
               </div>
+              <span class="landing-demo__stage-label" aria-hidden="true">Sample stream</span>
             </div>
+            <p class="landing-demo__caption">Illustrative tabletop with the actual OBS overlay. No camera is active. Card image via Scryfall.</p>
           </div>
         </section>
 
