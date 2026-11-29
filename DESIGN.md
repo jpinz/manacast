@@ -123,7 +123,7 @@ components:
 
 A matte printed-playmat world: teal fields, deep ink working zones, ivory lettering and yellow moments of action. Thin rules divide continuous surfaces rather than making every item a floating card. Landing display lettering is expressive; the streaming workspace translates the same materials into quiet, compact controls.
 
-The ManaCast mark pairs an outlined card with yellow broadcast signals on an ink tile. It appears beside the wordmark and as the browser favicon.
+The ManaCast "Card & Cast" mark places a tilted yellow card carrying a `((•))` signal over an ivory outlined card on an ink tile, showing the physical card becoming its on-stream copy. It appears beside the wordmark and as the browser favicon. Construction, usage, design principles and the core flow are in `brand/BRAND.md`.
 
 The shared palette does not imply identical typography or density. The landing uses self-hosted Bricolage Grotesque for headings; the app uses the system UI stack for operative text. The display face is not loaded by the app entry point.
 

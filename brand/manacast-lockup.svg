@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 48" role="img" aria-label="ManaCast">
+  <rect width="48" height="48" rx="11" fill="#082c38"/>
+  <rect x="9" y="12" width="19" height="27" rx="3.25" fill="none" stroke="#f4f8ec" stroke-width="2.5" transform="rotate(-12 18.5 25.5)"/>
+  <g transform="rotate(7 28 23)">
+    <rect x="17.5" y="8" width="21" height="30" rx="3.5" fill="#ffd45c" stroke="#082c38" stroke-width="2"/>
+    <circle cx="28" cy="23" r="2.6" fill="#082c38"/>
+    <path d="M31.2 19.8a4.5 4.5 0 0 1 0 6.4M33.7 17.3a8 8 0 0 1 0 11.4M24.8 19.8a4.5 4.5 0 0 0 0 6.4M22.3 17.3a8 8 0 0 0 0 11.4" fill="none" stroke="#082c38" stroke-width="2.3" stroke-linecap="round"/>
+  </g>
+  <text x="60" y="34" fill="#f4f8ec" font-family="'Bricolage Grotesque', 'Segoe UI', system-ui, sans-serif" font-size="29" font-weight="700" letter-spacing="-1">Mana<tspan fill="#ffd45c">Cast</tspan></text>
+</svg>
