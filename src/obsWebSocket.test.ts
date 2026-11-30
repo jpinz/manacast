@@ -43,6 +43,19 @@ describe("OBS connection URL settings", () => {
       };
       expect(parseObsOverlayEvent({ ...event, card })).toEqual({ type: "highest", sessionId: "session", card });
     });
+    it("validates bounded previous-card updates before forwarding them", () => {
+      const card = {
+        id: "card-id", name: "Card", setName: "Set", setCode: "SET", collectorNumber: "1",
+        rarity: "rare", imageUrl: null, prices: { usd: "5.00" }, scryfallUri: "https://scryfall.com/card/set/1",
+      };
+      const event = { source: "obs-mtg-scanner", type: "previous", sessionId: "session", cards: [card, card] };
+      expect(parseObsOverlayEvent(event)).toEqual({ type: "previous", sessionId: "session", cards: [card, card] });
+      expect(parseObsOverlayEvent({ ...event, cards: [] })).toEqual({ type: "previous", sessionId: "session", cards: [] });
+      expect(parseObsOverlayEvent({ ...event, cards: Array(6).fill(card) })).toBeNull();
+      expect(parseObsOverlayEvent({ ...event, cards: [card, null] })).toBeNull();
+      expect(parseObsOverlayEvent({ ...event, cards: [{ ...card, imageUrl: "http://example.com/image" }] })).toBeNull();
+      expect(parseObsOverlayEvent({ ...event, cards: "invalid" })).toBeNull();
+    });
     it("parses confidence scores and treats legacy events without a score as unavailable", () => {
       const card = {
         id: "card-id",

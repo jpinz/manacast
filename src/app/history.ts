@@ -1,11 +1,16 @@
 import { parseOverlayState } from "../overlayState";
 import { formatPrice, preferredPriceCurrency, type CardInfo } from "../scryfall";
-import type { Currency } from "../settings";
+import { PREVIOUS_CARD_COUNT_RANGE, type Currency } from "../settings";
 
 export interface HistoryEntry {
   id: string;
   card: CardInfo;
   addedAt: string;
+}
+
+export interface ScannedHistoryEntry {
+  id: string;
+  cardId: string;
 }
 
 export const HISTORY_STORAGE_KEY = "mtg-scanner:history";
@@ -34,6 +39,21 @@ export function replaceHistoryCard(entry: HistoryEntry, card: CardInfo): History
 export function removeHistoryEntries(entries: readonly HistoryEntry[], ids: readonly string[]): HistoryEntry[] {
   const removed = new Set(ids);
   return entries.filter((entry) => !removed.has(entry.id));
+}
+
+export function previousCards(
+  entries: readonly HistoryEntry[],
+  displayedCard: CardInfo | null,
+  scanned: ScannedHistoryEntry | null,
+): CardInfo[] {
+  const currentEntryId = displayedCard && scanned && displayedCard.id === scanned.cardId ? scanned.id : null;
+  const cards: CardInfo[] = [];
+  for (const entry of entries) {
+    if (entry.id === currentEntryId) continue;
+    cards.push(entry.card);
+    if (cards.length === PREVIOUS_CARD_COUNT_RANGE.max) break;
+  }
+  return cards;
 }
 
 export function highestValueCard(entries: readonly HistoryEntry[], currency: Currency): CardInfo | null {

@@ -10,6 +10,7 @@ const LABELS: Record<LayoutItem, string> = {
   details: "Details",
   total: "Total value",
   highest: "Highest value card",
+  previous: "Previous cards",
 };
 
 export const HANDLE_CURSORS: Record<ResizeHandle, string> = {

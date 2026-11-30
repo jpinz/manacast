@@ -197,6 +197,79 @@ body,
   font-variant-numeric: tabular-nums;
 }
 
+.previous-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4em;
+  height: 100%;
+  min-height: 0;
+}
+
+.previous-cards__heading {
+  margin: 0;
+  color: var(--panel-muted);
+  font-size: 0.8em;
+}
+
+.previous-cards__list {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 0.4em;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.previous-cards__item {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  gap: 0.65em;
+  min-width: 0;
+  min-height: 0;
+  max-height: 4.25em;
+}
+
+.previous-cards__image {
+  flex: 0 0 auto;
+  height: 100%;
+  aspect-ratio: 488 / 680;
+}
+
+.previous-cards__image .card-image {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.previous-cards__image .card-image--placeholder {
+  font-size: 0.55em;
+}
+
+.previous-cards__body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15em;
+  min-width: 0;
+}
+
+.previous-cards__name {
+  display: -webkit-box;
+  overflow: hidden;
+  font-weight: 650;
+  line-height: 1.2;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.previous-cards__price {
+  color: var(--panel-accent);
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+}
+
 .pinned {
   position: absolute;
   opacity: 0;

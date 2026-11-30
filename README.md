@@ -16,6 +16,8 @@ The app also previews the same overlay over its camera feed. If another app (inc
 
 The **History** tab records each successfully identified printing and lets you add a printing by card name, replace an entry with another printing, remove selected entries, or clear all history. Each entry shows when it was recorded in the browser's local time zone. History is saved in this browser; repeated detections of the same card while its panel remains active count once. The total overlay sums the selected price for each entry, using the same finish fallback as the card panel. It excludes entries without a price and marks them as unpriced; prices are saved at lookup time and are not refreshed automatically. Change the price setting to switch currency or finish. Turn off **Show total value** or use **Edit layout** to move and resize the total.
 
+Under **Overlay**, enable **Show previous cards** to show one to five recent history entries, newest first. The currently displayed scan is excluded; when no card is displayed, the latest saved entry is included. Choose whether to show each card's picture, name, and price, adjust the background opacity, and use **Edit layout** to move or resize the panel.
+
 Enable **Celebrate valuable cards** and enter a threshold to fire side confetti when a newly detected card's selected price meets or exceeds it. This uses the same currency and finish fallback as the card panel; unpriced cards do not trigger it. Holding the same card in frame does not repeat the celebration, and reconnecting OBS does not replay one. Both the preview and OBS celebrate; reduced-motion mode uses a brief, stationary edge sparkle instead of flying confetti. **Test celebration** previews the effect without adding to history.
 
 The bundled [tada fanfare](public/audio/tada_fanfare.mp3) plays by default; select **Party horn** for the [other included sound](public/audio/birthday_party_horn.mp3). You can mute the sound or upload an MP3/WAV up to 256 KB. A custom sound stays in this browser's storage and is sent directly to local OBS only when a celebration fires. Uploading it selects it automatically; switch between it and the included sounds, or use **Remove custom sound** to delete it. Browser autoplay rules may require pressing **Test celebration**, or using OBS's **Interact** window to enable celebration sound. Configure the Browser Source's audio monitoring in OBS if you want to hear OBS audio locally; both views play sound, so avoid monitoring both into the stream.
@@ -46,6 +48,10 @@ The default port is omitted from the URL; changing to a custom port requires cop
 | `info` | `1` / `0` | `1` | Show the pinned card details |
 | `total` | `1` / `0` | `1` | Show the total value of history entries |
 | `tpos` | `x,y,width,height` fractions `0`–`1` | `0.02,0.05,0.18,0.09` | Box of the pinned total value |
+| `previous` | `1` / `0` | `0` | Show recent history entries other than the currently displayed scan |
+| `previousCount` | `1`–`5` | `3` | Maximum number of previous cards |
+| `previousFields` | comma-separated `image`, `name`, `price`, or `none` | all | Information shown for each previous card |
+| `ppos` | `x,y,width,height` fractions `0`–`1` | `0.02,0.38,0.25,0.35` | Box of the pinned previous-cards panel |
 | `details` | comma-separated `set`, `number`, `rarity`, `price`, or `none` | all | Fields shown in the pinned details |
 | `ipos`, `npos`, `dpos` | `x,y,width,height` fractions `0`–`1` | `0.8,0.06,0.1563,0.3871`, `0.8,0.47,0.18,0.05`, `0.8,0.53,0.18,0.2` | Box of the pinned image, name, and details. Drag them in the app preview to move them, or drag their edges and corners to resize. Text wraps inside the box; the image keeps its card proportions. |
 | `ts` | `8`–`96` | `16` | Base text size in canvas pixels for all overlay text |
@@ -54,7 +60,7 @@ The default port is omitted from the URL; changing to a custom port requires cop
 | `tts` | `8`–`96` | inherits `ts` | Base text size of the total value component |
 | `dsz` | comma-separated `field:size`, e.g. `set:14,price:24` | inherits | Text size of individual detail lines |
 | `fts` | `8`–`96` | inherits `ts` | Base text size of the follow panel |
-| `bg` | comma-separated `component:opacity`, e.g. `name:0.5,details:1` | `0.88` per panel | Background opacity (`0`–`1`) for `name`, `details`, `total`, `highest`, and `follow`. Text and artwork stay opaque. Each panel also has a 0–100% slider in the app. |
+| `bg` | comma-separated `component:opacity`, e.g. `name:0.5,details:1` | `0.88` per panel | Background opacity (`0`–`1`) for `name`, `details`, `total`, `highest`, `previous`, and `follow`. Text and artwork stay opaque. Each panel also has a 0–100% slider in the app. |
 | `follow` | `1` / `0` | `0` | Show a compact panel beside the tracked card |
 | `sides` | comma-separated `top`, `bottom`, `left`, `right`, or `none` | `top,bottom` | Sides of the card the follow panel may use; it picks the allowed side with the most room |
 | `duration` | seconds | `8` | How long the panel stays after the card leaves the frame (`0` = until the next card) |
