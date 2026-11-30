@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CardInfo } from "../scryfall";
-import { highestValueCard, parseHistory, removeHistoryEntries, replaceHistoryCard, summarizeHistory, type HistoryEntry } from "./history";
+import { highestValueCard, parseHistory, previousCards, removeHistoryEntries, replaceHistoryCard, summarizeHistory, type HistoryEntry } from "./history";
 
 const card: CardInfo = {
   id: "one", name: "Card", setName: "Set", setCode: "SET", collectorNumber: "1",
@@ -38,6 +38,21 @@ describe("card history", () => {
     expect(removeHistoryEntries(entries, [entry.id, other.id])).toEqual([duplicate]);
     expect(removeHistoryEntries(entries, [])).toEqual(entries);
     expect(removeHistoryEntries(entries, entries.map(({ id }) => id))).toEqual([]);
+  });
+
+  it("selects the newest five saved cards while excluding only the active occurrence", () => {
+    const entries = Array.from({ length: 7 }, (_, index) => ({
+      ...entry,
+      id: `entry-${index}`,
+      card: { ...card, id: index === 1 || index === 2 ? "duplicate" : `card-${index}` },
+    }));
+    const scanned = { id: "entry-1", cardId: "duplicate" };
+    const newest = entries.slice(0, 5).map((item) => item.card);
+    expect(previousCards(entries, entries[1].card, scanned)).toEqual([entries[0], ...entries.slice(2, 6)].map((item) => item.card));
+    expect(previousCards(entries, null, scanned)).toEqual(newest);
+    expect(previousCards(entries, entries[0].card, scanned)).toEqual(newest);
+    expect(previousCards(entries, entries[1].card, { ...scanned, id: "removed-entry" })).toEqual(newest);
+    expect(previousCards([], null, null)).toEqual([]);
   });
 
   it("counts duplicate printings, finish fallback and unpriced entries without mixing currencies", () => {

@@ -31,6 +31,9 @@ describe("parseSettings", () => {
       showDetails: false,
       showTotal: true,
       showHighest: false,
+      showPrevious: false,
+      previousCardCount: 3,
+      previousCardFields: ["image", "name", "price"],
       details: ["set", "price", "confidence"],
       backgroundOpacity: DEFAULT_SETTINGS.backgroundOpacity,
       layout: {
@@ -39,6 +42,7 @@ describe("parseSettings", () => {
         details: { x: 0.5, y: 0.6, width: 0.25, height: 0.3 },
         total: DEFAULT_SETTINGS.layout.total,
         highest: DEFAULT_SETTINGS.layout.highest,
+        previous: DEFAULT_SETTINGS.layout.previous,
       },
       textSize: 20,
       nameTextSize: 32,
@@ -76,7 +80,7 @@ describe("parseSettings", () => {
   it("round-trips independent background opacities through saved and overlay settings", () => {
     const settings = {
       ...DEFAULT_SETTINGS,
-      backgroundOpacity: { name: 0, details: 0.5, total: 1, highest: 0.25, follow: 0.75 },
+      backgroundOpacity: { name: 0, details: 0.5, total: 1, highest: 0.25, previous: 0.4, follow: 0.75 },
     };
     expect(parseSettings(serializeSettings(settings))).toEqual(settings);
     expect(parseSettings(serializeOverlaySettings(settings))).toEqual(settings);
@@ -85,7 +89,7 @@ describe("parseSettings", () => {
 
   it("clamps background opacity and keeps other panels at their defaults", () => {
     expect(parseSettings("bg=name:-1,details:2,total:NaN,highest:Infinity,follow:,image:0").backgroundOpacity)
-      .toEqual({ name: 0, details: 1, total: 0.88, highest: 0.88, follow: 0.88 });
+      .toEqual({ name: 0, details: 1, total: 0.88, highest: 0.88, previous: 0.88, follow: 0.88 });
     expect(parseSettings("bg=name:0").backgroundOpacity)
       .toEqual({ ...DEFAULT_SETTINGS.backgroundOpacity, name: 0 });
     expect(parseSettings("bg=invalid,name").backgroundOpacity).toEqual(DEFAULT_SETTINGS.backgroundOpacity);
@@ -120,6 +124,7 @@ describe("parseSettings", () => {
       details: { x: 0.5, y: 0, width: 0.5, height: 0.02 },
       total: DEFAULT_SETTINGS.layout.total,
       highest: DEFAULT_SETTINGS.layout.highest,
+      previous: DEFAULT_SETTINGS.layout.previous,
     });
   });
 
@@ -154,6 +159,34 @@ describe("parseSettings", () => {
     expect(query.get("highest")).toBe("1");
     expect(query.get("hpos")).toBe("0.3,0.16,0.22,0.2");
     expect(parseSettings(query)).toEqual(settings);
+  });
+
+  it("round-trips previous-card visibility, count, fields, background, and layout", () => {
+    const settings: OverlaySettings = {
+      ...DEFAULT_SETTINGS,
+      showPrevious: true,
+      previousCardCount: 5,
+      previousCardFields: ["name", "price"],
+      backgroundOpacity: { ...DEFAULT_SETTINGS.backgroundOpacity, previous: 0.5 },
+      layout: setLayoutBox(DEFAULT_SETTINGS.layout, "previous", { x: 0.3 }),
+    };
+    const overlay = serializeOverlaySettings(settings);
+    expect(overlay.get("previous")).toBe("1");
+    expect(overlay.get("previousCount")).toBe("5");
+    expect(overlay.get("previousFields")).toBe("name,price");
+    expect(overlay.get("ppos")).toBe("0.3,0.38,0.25,0.35");
+    expect(parseSettings(overlay)).toEqual(settings);
+    expect(parseSettings(serializeSettings(settings))).toEqual(settings);
+    expect(parseSettings("").showPrevious).toBe(false);
+  });
+
+  it("clamps the previous-card count and validates independently selected fields", () => {
+    expect(parseSettings("previousCount=-1").previousCardCount).toBe(1);
+    expect(parseSettings("previousCount=99").previousCardCount).toBe(5);
+    expect(parseSettings("previousCount=2.7").previousCardCount).toBe(3);
+    expect(parseSettings("previousCount=invalid").previousCardCount).toBe(3);
+    expect(parseSettings("previousFields=price,image,unknown,image").previousCardFields).toEqual(["image", "price"]);
+    expect(parseSettings("previousFields=none").previousCardFields).toEqual([]);
   });
 
   it("translates legacy scale and image width params", () => {

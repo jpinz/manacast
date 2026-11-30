@@ -1,4 +1,4 @@
-import { createEffect, createMemo, createSignal, onSettled, Show } from "solid-js";
+import { createEffect, createMemo, createSignal, For, onSettled, Show } from "solid-js";
 import {
   ObsWebSocketClient,
   parseObsConnectionSettings,
@@ -47,6 +47,7 @@ export function Overlay(props: { settings: OverlaySettings; sessionId: string | 
   const [confidence, setConfidence] = createSignal<number | null>(null);
   const [total, setTotal] = createSignal({ text: "$0.00", missing: 0, count: 0 });
   const [highest, setHighest] = createSignal<CardInfo | null>(null);
+  const [previousCards, setPreviousCards] = createSignal<CardInfo[]>([]);
   const [cardId, setCardId] = createSignal<string | null>(null);
   const [corners, setCorners] = createSignal<readonly [number, number][] | null>(null);
   const [tracking, setTracking] = createSignal(false);
@@ -206,6 +207,10 @@ export function Overlay(props: { settings: OverlaySettings; sessionId: string | 
         setHighest(event.card);
         return;
       }
+      if (event.type === "previous") {
+        setPreviousCards(event.cards);
+        return;
+      }
       if (event.type === "card") {
         setCard(event.card);
         setConfidence(event.confidence);
@@ -262,6 +267,12 @@ export function Overlay(props: { settings: OverlaySettings; sessionId: string | 
 
   const displayCard = createMemo(() => card() ?? (editing() ? SAMPLE_CARD : null));
   const displayHighest = createMemo(() => highest() ?? (editing() ? SAMPLE_CARD : null));
+  const displayPrevious = createMemo(() => {
+    const cards = previousCards().slice(0, settings().previousCardCount);
+    return cards.length > 0 || !editing()
+      ? cards
+      : Array.from({ length: settings().previousCardCount }, () => SAMPLE_CARD);
+  });
   const withImage = createMemo(() => settings().showImage);
   const { shown, visible } = useShownCard(displayCard, withImage);
   const box = (item: LayoutItem) => overrides()[item] ?? settings().layout[item];
@@ -337,6 +348,37 @@ export function Overlay(props: { settings: OverlaySettings; sessionId: string | 
               </div>
             )}
           </Show>
+        </Pinned>
+      </Show>
+      <Show when={settings().showPrevious}>
+        <Pinned item="previous" box={box("previous")} canvas={canvas()} fontSize={settings().textSize}
+          backgroundOpacity={settings().backgroundOpacity.previous}
+          visible={editing() || (displayPrevious().length > 0 && settings().previousCardFields.length > 0)}
+          editing={editing()} dragging={dragMode("previous")} {...pinnedProps}>
+          <div class="previous-cards">
+            <p class="previous-cards__heading">Previous cards</p>
+            <ol class="previous-cards__list">
+              <For each={displayPrevious()}>
+                {(previous) => (
+                  <li class="previous-cards__item">
+                    <Show when={settings().previousCardFields.includes("image")}>
+                      <div class="previous-cards__image"><CardImage card={previous} placeholder /></div>
+                    </Show>
+                    <Show when={settings().previousCardFields.includes("name") || settings().previousCardFields.includes("price")}>
+                      <div class="previous-cards__body">
+                        <Show when={settings().previousCardFields.includes("name")}>
+                          <span class="previous-cards__name">{previous.name}</span>
+                        </Show>
+                        <Show when={settings().previousCardFields.includes("price")}>
+                          <span class="previous-cards__price">{formatPrice(previous, settings().currency)?.text ?? "No price data"}</span>
+                        </Show>
+                      </div>
+                    </Show>
+                  </li>
+                )}
+              </For>
+            </ol>
+          </div>
         </Pinned>
       </Show>
       <Show when={settings().showName}>

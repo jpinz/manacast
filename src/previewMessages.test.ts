@@ -6,6 +6,7 @@ describe("preview messages", () => {
     const messages: PreviewMessage[] = [
       { type: "edit", editing: true },
       { type: "layout", item: "details", box: { x: 0.25, y: 0.5, width: 0.2, height: 0.1 }, done: false },
+      { type: "layout", item: "previous", box: { x: 0.1, y: 0.3, width: 0.2, height: 0.4 }, done: true },
     ];
     for (const message of messages) {
       expect(parsePreviewMessage(toPreviewMessageData(message))).toEqual(message);

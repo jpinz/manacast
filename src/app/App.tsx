@@ -36,6 +36,8 @@ import {
   DETAIL_FIELDS,
   DETAIL_FIELD_LABELS,
   FOLLOW_SIDES,
+  PREVIOUS_CARD_COUNT_RANGE,
+  PREVIOUS_CARD_FIELDS,
   parseSettings,
   serializeOverlaySettings,
   serializeSettings,
@@ -47,11 +49,12 @@ import {
   type LayoutBox,
   type LayoutItem,
   type OverlaySettings,
+  type PreviousCardField,
 } from "../settings";
 import { CardFeed, isIgnoredCard } from "./cardFeed";
 import { resolveCatalogCardIds } from "./cardCatalog";
 import { HistoryPanel } from "./HistoryPanel";
-import { HISTORY_STORAGE_KEY, highestValueCard, parseHistory, removeHistoryEntries, replaceHistoryCard, summarizeHistory, type HistoryEntry } from "./history";
+import { HISTORY_STORAGE_KEY, highestValueCard, parseHistory, previousCards, removeHistoryEntries, replaceHistoryCard, summarizeHistory, type HistoryEntry, type ScannedHistoryEntry } from "./history";
 import { IgnoreZoneEditor } from "./IgnoreZoneEditor";
 import type { OverlaySession } from "./overlaySession";
 import { cameraConstraints, createScanner } from "./scanner";
@@ -70,6 +73,11 @@ const FOLLOW_SIDE_LABELS: Record<FollowSide, string> = {
   bottom: "Bottom",
   left: "Left",
   right: "Right",
+};
+const PREVIOUS_CARD_FIELD_LABELS: Record<PreviousCardField, string> = {
+  image: "Picture",
+  name: "Name",
+  price: "Price",
 };
 
 type Option = { value: string; label: string };
@@ -267,6 +275,8 @@ export function App(props: { session: OverlaySession }) {
       return [];
     }
   });
+  const [currentCard, setCurrentCard] = createSignal<CardInfo | null>(null);
+  const [scannedHistoryEntry, setScannedHistoryEntry] = createSignal<ScannedHistoryEntry | null>(null);
   const historySummary = createMemo(() => summarizeHistory(history(), settings.currency));
   const scryfall = new ScryfallClient();
   const mtgjson = new MtgJsonClient();
@@ -378,8 +388,10 @@ export function App(props: { session: OverlaySession }) {
     }
   }
 
-  function addToHistory(card: CardInfo, addedAt = new Date().toISOString()) {
-    updateHistory([{ id: crypto.randomUUID(), card, addedAt }, ...history()]);
+  function addToHistory(card: CardInfo, addedAt = new Date().toISOString(), isCurrent = false) {
+    const entry = { id: crypto.randomUUID(), card, addedAt };
+    if (isCurrent) setScannedHistoryEntry({ id: entry.id, cardId: card.id });
+    updateHistory([entry, ...history()]);
   }
 
   function totalEvent(): ObsOverlayEvent {
@@ -389,6 +401,14 @@ export function App(props: { session: OverlaySession }) {
 
   function highestEvent(): ObsOverlayEvent {
     return { type: "highest", sessionId: props.session.sessionId, card: highestValueCard(history(), settings.currency) };
+  }
+
+  function previousEvent(): ObsOverlayEvent {
+    return {
+      type: "previous",
+      sessionId: props.session.sessionId,
+      cards: previousCards(history(), currentCard(), scannedHistoryEntry()),
+    };
   }
 
   function sendEditState(on: boolean) {
@@ -553,6 +573,11 @@ export function App(props: { session: OverlaySession }) {
     { defer: true },
   );
   createEffect(
+    () => ({ entries: history(), current: currentCard(), scanned: scannedHistoryEntry() }),
+    () => publish(previousEvent()),
+    { defer: true },
+  );
+  createEffect(
     () => settings.duration,
     (seconds) => {
       if (feed) feed.durationMs = seconds * 1000;
@@ -612,7 +637,6 @@ export function App(props: { session: OverlaySession }) {
   }
 
   onSettled(() => {
-    let latestCard: CardInfo | null = null;
     let latestConfidence: number | null = null;
     let latestTracking: CardTracking | null = null;
     const publishSnapshot = (send: (event: ObsOverlayEvent) => void) => {
@@ -624,11 +648,12 @@ export function App(props: { session: OverlaySession }) {
       send({
         type: "card",
         sessionId: props.session.sessionId,
-        card: latestCard,
+        card: currentCard(),
         confidence: latestConfidence,
       });
       send(totalEvent());
       send(highestEvent());
+      send(previousEvent());
       if (latestTracking) send(latestTracking);
     };
     const connection = new ObsWebSocketClient(
@@ -680,13 +705,13 @@ export function App(props: { session: OverlaySession }) {
         shouldIgnore: (card) => isIgnoredCard(card, settings),
         assumeFoil: () => settings.assumeFoil,
         publish: (card, confidence) => {
-          latestCard = card;
+          setCurrentCard(card);
           latestConfidence = card ? confidence : null;
           if (!card) latestTracking = null;
           publish({ type: "card", sessionId: props.session.sessionId, card, confidence: latestConfidence });
         },
         onNewCard: (card, seenAt) => {
-          addToHistory(card, seenAt);
+          addToHistory(card, seenAt, true);
           if (shouldCelebrate(card, settings)) celebrate();
         },
         onError: setLookupError,
@@ -738,7 +763,7 @@ export function App(props: { session: OverlaySession }) {
     );
     scanner = controller;
 
-    latestCard = null;
+    setCurrentCard(null);
     latestConfidence = null;
     latestTracking = null;
     publish({ type: "card", sessionId: props.session.sessionId, card: null, confidence: null });
@@ -1162,6 +1187,37 @@ export function App(props: { session: OverlaySession }) {
               <CheckField label="Show highest value card" checked={settings.showHighest} onChange={(on) => commit("highest", on ? "1" : "0")} />
               <BackgroundOpacityField component="highest" label="Highest-value card" value={settings.backgroundOpacity.highest}
                 disabled={!settings.showHighest} onChange={(value) => commitBackgroundOpacity("highest", value)} />
+              <fieldset class="subgroup">
+                <legend>Previous cards</legend>
+                <CheckField label="Show previous cards" checked={settings.showPrevious}
+                  onChange={(on) => commit("previous", on ? "1" : "0")} />
+                <SelectField
+                  label="Number of previous cards"
+                  value={String(settings.previousCardCount)}
+                  options={Array.from({ length: PREVIOUS_CARD_COUNT_RANGE.max }, (_, index) => {
+                    const value = String(index + PREVIOUS_CARD_COUNT_RANGE.min);
+                    return { value, label: value };
+                  })}
+                  disabled={!settings.showPrevious}
+                  onChange={(value) => commit("previousCount", value)}
+                />
+                <BackgroundOpacityField component="previous" label="Previous cards" value={settings.backgroundOpacity.previous}
+                  disabled={!settings.showPrevious} onChange={(value) => commitBackgroundOpacity("previous", value)} />
+                <fieldset class="check-list">
+                  <legend>Show for each card</legend>
+                  <For each={[...PREVIOUS_CARD_FIELDS]} keyed={(field) => field}>
+                    {(field) => (
+                      <CheckField
+                        label={PREVIOUS_CARD_FIELD_LABELS[field()]}
+                        checked={settings.previousCardFields.includes(field())}
+                        disabled={!settings.showPrevious}
+                        onChange={(on) => commit("previousFields", toggleListParam(PREVIOUS_CARD_FIELDS, settings.previousCardFields, field(), on))}
+                      />
+                    )}
+                  </For>
+                </fieldset>
+                <p class="help">Shows recent saved cards, excluding the currently displayed card.</p>
+              </fieldset>
               <SelectField
                 label="Theme"
                 value={settings.theme}

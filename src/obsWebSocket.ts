@@ -1,6 +1,7 @@
 import { parseOverlayState } from "./overlayState";
 import type { CardInfo } from "./scryfall";
 import { isCelebrationSound } from "./celebration";
+import { PREVIOUS_CARD_COUNT_RANGE } from "./settings";
 
 export interface ObsConnectionSettings {
   port: number;
@@ -46,6 +47,12 @@ export interface HighestUpdate {
   card: CardInfo | null;
 }
 
+export interface PreviousCardsUpdate {
+  type: "previous";
+  sessionId: string;
+  cards: CardInfo[];
+}
+
 export interface CelebrationEvent {
   type: "celebration";
   sessionId: string;
@@ -54,7 +61,7 @@ export interface CelebrationEvent {
   sound: string | null;
 }
 
-export type ObsOverlayEvent = CardTracking | CardUpdate | OverlayReady | SettingsUpdate | TotalUpdate | HighestUpdate | CelebrationEvent;
+export type ObsOverlayEvent = CardTracking | CardUpdate | OverlayReady | SettingsUpdate | TotalUpdate | HighestUpdate | PreviousCardsUpdate | CelebrationEvent;
 
 export type ObsConnectionStatus =
   | { state: "connecting" }
@@ -110,6 +117,17 @@ export function parseObsOverlayEvent(value: unknown): ObsOverlayEvent | null {
   if (value.type === "highest") {
     const state = parseOverlayState({ card: value.card, confidence: null });
     return state ? { type: "highest", sessionId: value.sessionId, card: state.card } : null;
+  }
+
+  if (value.type === "previous") {
+    if (!Array.isArray(value.cards) || value.cards.length > PREVIOUS_CARD_COUNT_RANGE.max) return null;
+    const cards: CardInfo[] = [];
+    for (const valueCard of value.cards) {
+      const state = parseOverlayState({ card: valueCard, confidence: null });
+      if (!state?.card) return null;
+      cards.push(state.card);
+    }
+    return { type: "previous", sessionId: value.sessionId, cards };
   }
 
   if (value.type === "tracking") {

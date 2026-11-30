@@ -10,7 +10,7 @@ export const CURRENCY_LABELS: Record<Currency, string> = {
   tix: "MTGO",
 };
 
-export const LAYOUT_ITEMS = ["image", "name", "details", "total", "highest"] as const;
+export const LAYOUT_ITEMS = ["image", "name", "details", "total", "highest", "previous"] as const;
 export type LayoutItem = (typeof LAYOUT_ITEMS)[number];
 
 /** Top-left corner of a pinned component as a fraction (0–1) of the overlay canvas. */
@@ -48,6 +48,10 @@ export const DETAIL_FIELD_LABELS: Record<DetailField, string> = {
   confidence: "Confidence score",
 };
 
+export const PREVIOUS_CARD_COUNT_RANGE = Object.freeze({ min: 1, max: 5 });
+export const PREVIOUS_CARD_FIELDS = ["image", "name", "price"] as const;
+export type PreviousCardField = (typeof PREVIOUS_CARD_FIELDS)[number];
+
 export const FOLLOW_SIDES = ["top", "bottom", "left", "right"] as const;
 export type FollowSide = (typeof FOLLOW_SIDES)[number];
 
@@ -69,7 +73,7 @@ export interface IgnoreZone {
 
 export const MIN_IGNORE_ZONE_AREA = 0.0000005;
 
-export const BACKGROUND_COMPONENTS = ["name", "details", "total", "highest", "follow"] as const;
+export const BACKGROUND_COMPONENTS = ["name", "details", "total", "highest", "previous", "follow"] as const;
 export type BackgroundComponent = (typeof BACKGROUND_COMPONENTS)[number];
 export type BackgroundOpacity = Readonly<Record<BackgroundComponent, number>>;
 
@@ -84,6 +88,9 @@ export interface OverlaySettings {
   showDetails: boolean;
   showTotal: boolean;
   showHighest: boolean;
+  showPrevious: boolean;
+  previousCardCount: number;
+  previousCardFields: readonly PreviousCardField[];
   details: readonly DetailField[];
   layout: OverlayLayout;
   /** Background alpha (0–1) per panel; text and artwork remain opaque. */
@@ -135,6 +142,9 @@ export const DEFAULT_SETTINGS: Readonly<OverlaySettings> = Object.freeze({
   showDetails: true,
   showTotal: true,
   showHighest: false,
+  showPrevious: false,
+  previousCardCount: 3,
+  previousCardFields: Object.freeze<PreviousCardField[]>([...PREVIOUS_CARD_FIELDS]),
   details: Object.freeze<DetailField[]>([...DETAIL_FIELDS]),
   layout: Object.freeze({
     image: Object.freeze({ x: 0.8, y: 0.06, ...imageSizeFor(300) }),
@@ -142,8 +152,9 @@ export const DEFAULT_SETTINGS: Readonly<OverlaySettings> = Object.freeze({
     details: Object.freeze({ x: 0.8, y: 0.53, width: 0.18, height: 0.2 }),
     total: Object.freeze({ x: 0.02, y: 0.05, width: 0.18, height: 0.09 }),
     highest: Object.freeze({ x: 0.02, y: 0.16, width: 0.22, height: 0.2 }),
+    previous: Object.freeze({ x: 0.02, y: 0.38, width: 0.25, height: 0.35 }),
   }),
-  backgroundOpacity: Object.freeze({ name: 0.88, details: 0.88, total: 0.88, highest: 0.88, follow: 0.88 }),
+  backgroundOpacity: Object.freeze({ name: 0.88, details: 0.88, total: 0.88, highest: 0.88, previous: 0.88, follow: 0.88 }),
   textSize: 16,
   nameTextSize: null,
   detailsTextSize: null,
@@ -190,6 +201,9 @@ const PARAM = {
   showDetails: "info",
   showTotal: "total",
   showHighest: "highest",
+  showPrevious: "previous",
+  previousCardCount: "previousCount",
+  previousCardFields: "previousFields",
   details: "details",
   backgroundOpacity: "bg",
   textSize: "ts",
@@ -232,6 +246,7 @@ const LAYOUT_PARAM = {
   details: "dpos",
   total: "tpos",
   highest: "hpos",
+  previous: "ppos",
 } as const satisfies Record<LayoutItem, string>;
 
 const EMPTY_LIST = "none";
@@ -430,6 +445,9 @@ export function parseSettings(search: string | URLSearchParams): OverlaySettings
     showDetails: parseBool(p.get(PARAM.showDetails), d.showDetails),
     showTotal: parseBool(p.get(PARAM.showTotal), d.showTotal),
     showHighest: parseBool(p.get(PARAM.showHighest), d.showHighest),
+    showPrevious: parseBool(p.get(PARAM.showPrevious), d.showPrevious),
+    previousCardCount: Math.round(parseNumber(p.get(PARAM.previousCardCount), d.previousCardCount, PREVIOUS_CARD_COUNT_RANGE.min, PREVIOUS_CARD_COUNT_RANGE.max)),
+    previousCardFields: parseList(p.get(PARAM.previousCardFields), PREVIOUS_CARD_FIELDS, d.previousCardFields),
     details: parseList(p.get(PARAM.details), DETAIL_FIELDS, d.details),
     backgroundOpacity: parseBackgroundOpacity(p.get(PARAM.backgroundOpacity)),
     layout: {
@@ -438,6 +456,7 @@ export function parseSettings(search: string | URLSearchParams): OverlaySettings
       details: parseLayoutBox(p.get(LAYOUT_PARAM.details), d.layout.details),
       total: parseLayoutBox(p.get(LAYOUT_PARAM.total), d.layout.total),
       highest: parseLayoutBox(p.get(LAYOUT_PARAM.highest), d.layout.highest),
+      previous: parseLayoutBox(p.get(LAYOUT_PARAM.previous), d.layout.previous),
     },
     textSize: parseTextSize(p.get(PARAM.textSize), textSizeFallback),
     nameTextSize: parseOptionalTextSize(p.get(PARAM.nameTextSize)),
@@ -489,6 +508,9 @@ export function serializeSettings(settings: OverlaySettings): URLSearchParams {
   set("showDetails", bool(settings.showDetails), bool(d.showDetails));
   set("showTotal", bool(settings.showTotal), bool(d.showTotal));
   set("showHighest", bool(settings.showHighest), bool(d.showHighest));
+  set("showPrevious", bool(settings.showPrevious), bool(d.showPrevious));
+  set("previousCardCount", String(settings.previousCardCount), String(d.previousCardCount));
+  set("previousCardFields", serializeList(settings.previousCardFields), serializeList(d.previousCardFields));
   set("details", serializeList(settings.details), serializeList(d.details));
   set("backgroundOpacity", serializeBackgroundOpacity(settings.backgroundOpacity), "");
   for (const item of LAYOUT_ITEMS) {
@@ -535,6 +557,9 @@ const OVERLAY_KEYS = [
   "showDetails",
   "showTotal",
   "showHighest",
+  "showPrevious",
+  "previousCardCount",
+  "previousCardFields",
   "details",
   "layout",
   "backgroundOpacity",
