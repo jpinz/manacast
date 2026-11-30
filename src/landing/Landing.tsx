@@ -84,7 +84,7 @@ export function Landing() {
         <nav aria-label="Main navigation">
           <a href="#how-it-works">How it works</a>
           <a href="#questions">Questions</a>
-          <a class="landing-nav__launch" href="./app.html">Launch app <Arrow /></a>
+          <a class="landing-nav__launch" href="./app">Launch app <Arrow /></a>
         </nav>
       </header>
 
@@ -94,7 +94,7 @@ export function Landing() {
             <h1 id="landing-title">Your cards.<br />On camera. <span>On stream.</span></h1>
             <div class="landing-hero__action">
               <p>Show the card. Share the details. Turn your webcam into an MTG card scanner, with an overlay made for OBS.</p>
-              <a class="landing-launch" href="./app.html">Launch app <Arrow /></a>
+              <a class="landing-launch" href="./app">Launch app <Arrow /></a>
               <span class="landing-hero__note">Runs in your browser. Video stays on your device.</span>
             </div>
           </div>
@@ -149,7 +149,7 @@ export function Landing() {
               <span class="landing-steps__number" aria-hidden="true">3</span>
               <h3>Let the cards do the talking</h3>
               <p>Hold a card up to the camera. Recognized card details appear in your preview and on your stream. Keep the scanner tab open while streaming.</p>
-              <a href="./app.html">Start scanning <Arrow /></a>
+              <a href="./app">Start scanning <Arrow /></a>
             </li>
           </ol>
         </section>
@@ -158,7 +158,7 @@ export function Landing() {
           <div class="landing-control__statement">
             <h2 id="control-title">Your tabletop.<br />Your way.</h2>
             <p>Keep the stream in view without keeping every setting on screen.</p>
-            <a href="./app.html">Explore the workspace <Arrow /></a>
+            <a href="./app">Explore the workspace <Arrow /></a>
           </div>
           <dl class="landing-features">
             <div><dt>Make the overlay yours</dt><dd>Position card details, choose what to show, and adjust colors and text sizes.</dd></div>
@@ -192,7 +192,7 @@ export function Landing() {
 
         <section class="landing-close" aria-labelledby="close-title">
           <h2 id="close-title">Next card.<br />Better context.</h2>
-          <a class="landing-launch" href="./app.html">Launch app <Arrow /></a>
+          <a class="landing-launch" href="./app">Launch app <Arrow /></a>
         </section>
       </main>
 
