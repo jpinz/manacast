@@ -83,7 +83,7 @@ The scanner app's URL accepts these options. For example, adding `?setcode=woe,m
 
 The app is a static Vite build. Vercel serves the app and overlay pages; the live scanner data travels only over the local OBS WebSocket.
 
-1. Import the repository into Vercel. [`vercel.json`](vercel.json) sets the build command, output directory, `/overlay` route, and the cross-origin isolation headers that multithreaded ONNX Runtime needs.
+1. Import the repository into Vercel. [`vercel.json`](vercel.json) sets the build command, output directory, extensionless `/app` and `/overlay` routes, and the cross-origin isolation headers that multithreaded ONNX Runtime needs.
 2. Deploy the site; no Redis database or Vercel Function is needed for the live overlay connection.
 
 The build runs `npm run setup` (see below). Vercel's build image already includes `tar` with zstd support.
@@ -101,7 +101,7 @@ npm test           # vitest
 npm run typecheck
 ```
 
-`npm run dev` serves the landing page, streaming workspace at `/app.html`, and `/overlay` page through Vite. Existing scanner links with query options still open the workspace with those options intact. OBS must be running locally for the overlay to receive card updates. `npm run build && npm run preview` does the same for a production build.
+`npm run dev` serves the landing page, streaming workspace at `/app`, and overlay at `/overlay` through Vite. The old `/app.html` and `/overlay.html` URLs remain available. Existing scanner links with query options still open the workspace with those options intact. OBS must be running locally for the overlay to receive card updates. `npm run build && npm run preview` does the same for a production build.
 
 `npm run dev` and `npm run build` first run `npm run setup`. That copies the forked scanner sources from `collectorvision/` and downloads CollectorVision's prebuilt model/catalog bundle (~43 MB, cached in `.cache/`) into `public/collectorvision/`. Run `node scripts/fetch-collectorvision.mjs --force` to refresh it. Extraction needs a `tar` with zstd support (built into Windows 10+ and macOS).
 

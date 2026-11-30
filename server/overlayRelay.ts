@@ -160,14 +160,18 @@ function readBody(req: IncomingMessage): Promise<Buffer> {
   });
 }
 
-/** Serves the same API (and the `/overlay` rewrite in `vercel.json`) from `vite` and `vite preview`. */
+/** Serves extensionless page routes and the overlay API from `vite` and `vite preview`. */
 export function overlayRelayPlugin(): Plugin {
   const store = new MemoryOverlayStore();
   const middleware = async (req: IncomingMessage, res: ServerResponse, next: (error?: unknown) => void) => {
     const url = new URL(req.url ?? "/", "http://localhost");
 
-    if (req.method === "GET" && (url.pathname === "/overlay" || url.pathname === "/overlay/")) {
-      req.url = `/overlay.html${url.search}`;
+    if (req.method === "GET" && (url.pathname === "/app/" || url.pathname === "/overlay/")) {
+      res.writeHead(308, { Location: `${url.pathname.slice(0, -1)}${url.search}` }).end();
+      return;
+    }
+    if (req.method === "GET" && (url.pathname === "/app" || url.pathname === "/overlay")) {
+      req.url = `${url.pathname}.html${url.search}`;
       next();
       return;
     }
