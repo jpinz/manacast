@@ -27,6 +27,7 @@ import {
   type CardTracking,
 } from "../obsWebSocket";
 import { parsePreviewMessage, toPreviewMessageData } from "../previewMessages";
+import { MtgJsonClient } from "../mtgjson";
 import { ScryfallClient, type CardInfo } from "../scryfall";
 import {
   CURRENCIES,
@@ -48,6 +49,7 @@ import {
   type OverlaySettings,
 } from "../settings";
 import { CardFeed, isIgnoredCard } from "./cardFeed";
+import { resolveCatalogCardIds } from "./cardCatalog";
 import { HistoryPanel } from "./HistoryPanel";
 import { HISTORY_STORAGE_KEY, highestValueCard, parseHistory, removeHistoryEntries, replaceHistoryCard, summarizeHistory, type HistoryEntry } from "./history";
 import { IgnoreZoneEditor } from "./IgnoreZoneEditor";
@@ -267,6 +269,7 @@ export function App(props: { session: OverlaySession }) {
   });
   const historySummary = createMemo(() => summarizeHistory(history(), settings.currency));
   const scryfall = new ScryfallClient();
+  const mtgjson = new MtgJsonClient();
   // Sliders preview locally while dragging and commit on release.
   const [thresholdDraft, setThresholdDraft] = createSignal(() => settings.threshold);
   const [textSizeDraft, setTextSizeDraft] = createSignal(() => settings.textSize);
@@ -560,6 +563,7 @@ export function App(props: { session: OverlaySession }) {
   createEffect(
     () => ({
       setCodes: settings.setCodes,
+      booster: settings.booster,
       query: settings.query,
     }),
     (catalog) => {
@@ -695,7 +699,7 @@ export function App(props: { session: OverlaySession }) {
       stage,
       {
         camera: cameraConstraints(settings),
-        catalog: { setCodes: settings.setCodes, query: settings.query },
+        catalog: { setCodes: settings.setCodes, booster: settings.booster, query: settings.query },
         threshold: settings.threshold,
         ignoreZones: snapshot(settings).ignoreZones,
       },
@@ -730,7 +734,7 @@ export function App(props: { session: OverlaySession }) {
         onCardDetected: (card) => void cardFeed.detected(card.cardId, performance.now(), card.score),
       },
       createScanner,
-      (catalog: CatalogSpec, signal) => scryfall.searchCardIds(catalog.query, catalog.setCodes, signal),
+      (catalog: CatalogSpec, signal) => resolveCatalogCardIds(catalog, { scryfall, mtgjson }, signal),
     );
     scanner = controller;
 
@@ -1014,6 +1018,16 @@ export function App(props: { session: OverlaySession }) {
                   onChange={(event) => commit("setcode", event.currentTarget.value)}
                 />
               </label>
+              <SelectField
+                label="Booster pack contents"
+                value={settings.booster}
+                options={[
+                  { value: "", label: "No booster filter" },
+                  { value: "collector", label: "Collector booster" },
+                ]}
+                onChange={(value) => commit("booster", value)}
+              />
+              <p class="help">With Collector booster selected, set codes identify the booster products; bonus-sheet cards from other sets are included.</p>
               <label>
                 Scryfall search query
                 <input

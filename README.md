@@ -63,8 +63,9 @@ The default port is omitted from the URL; changing to a custom port requires cop
 | `ignoreart` | `1` / `0` | `0` | Suppress recognized art series cards. |
 | `ignoretokens` | `1` / `0` | `0` | Suppress recognized token cards. |
 | `ignoreunplayable` | `1` / `0` | `0` | Suppress cards with no legal or restricted Scryfall format, including art cards and tokens. |
-| `setcode` | comma-separated set codes, e.g. `woe,mom` | all sets | Restrict recognition candidates to cards from any listed set. Case-insensitive; the parameter may also be repeated. |
-| `query` | Scryfall search syntax | no query filter | Restrict recognition candidates to cards matching a Scryfall query. May be combined with `setcode`. |
+| `setcode` | comma-separated set codes, e.g. `woe,mom` | all sets | Restrict recognition candidates to cards from any listed set. Case-insensitive; the parameter may also be repeated. With `booster=collector`, these codes select the booster products instead. |
+| `booster` | `collector` | all cards in selected sets | Restrict recognition candidates to cards listed in collector booster contents for the selected `setcode` values. Includes bonus-sheet cards from their source sets. |
+| `query` | Scryfall search syntax | no query filter | Restrict recognition candidates to cards matching a Scryfall query. May be combined with `setcode` or `booster=collector`. |
 | `camera` | device ID | default camera | Specific camera to use (`MediaDeviceInfo.deviceId`) |
 | `res` | `WIDTHxHEIGHT` | `1280x720` | Requested camera resolution |
 | `mirror` | `1` / `0` | `0` | Mirror the video (recognition always uses the unmirrored frame) |
@@ -77,7 +78,7 @@ Older `scale` and `iw` options are still read: `scale` becomes `ts` (16 × scale
 
 The scanner always uses CollectorVision's live v2 catalog. Older `catalog` URL options are ignored, including `catalog=v1`.
 
-The scanner app's URL accepts these options. For example, adding `?setcode=woe,mom` restricts recognition to Wilds of Eldraine and March of the Machine. `?setcode=woe&setcode=mom` is equivalent. The app loads the sets' card IDs from Scryfall before starting the scanner; if no matching cards are in the catalog, it shows an error rather than scanning all sets. Omit `setcode` or leave it empty to scan all sets. The `details` option only controls which card details are shown in the overlay. Overlay display settings are sent to the Browser Source through the local OBS WebSocket; they are not encoded in its URL.
+The scanner app's URL accepts these options. For example, adding `?setcode=woe,mom` restricts recognition to Wilds of Eldraine and March of the Machine. `?setcode=woe&setcode=mom` is equivalent. To scan only cards listed in those sets' collector booster contents, use `?setcode=woe,mom&booster=collector`. This uses MTGJSON's booster-sheet data, including bonus-sheet cards from their source sets. The app resolves candidate card IDs before starting the scanner; if the booster data is unavailable or no cards match the filters, it shows an error rather than scanning all sets. Omit `setcode` or leave it empty to scan all sets. The `details` option only controls which card details are shown in the overlay. Overlay display settings are sent to the Browser Source through the local OBS WebSocket; they are not encoded in its URL.
 
 ## Deploying to Vercel
 

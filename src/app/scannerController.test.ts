@@ -28,7 +28,7 @@ describe("ScannerController", () => {
       target,
       {
         camera: {},
-        catalog: { setCodes: ["woe"], query: "t:creature" },
+        catalog: { setCodes: ["woe"], booster: "", query: "t:creature" },
         threshold: 0.6,
         ignoreZones: [],
       },
@@ -41,7 +41,7 @@ describe("ScannerController", () => {
     await controller.idle;
 
     expect(resolveCardIds).toHaveBeenCalledWith(
-      { setCodes: ["woe"], query: "t:creature" },
+      { setCodes: ["woe"], booster: "", query: "t:creature" },
       expect.any(AbortSignal),
     );
     expect(factory).toHaveBeenCalledWith(
@@ -63,7 +63,7 @@ describe("ScannerController", () => {
       target,
       {
         camera: {},
-        catalog: { setCodes: ["woe"], query: "" },
+        catalog: { setCodes: ["woe"], booster: "", query: "" },
         threshold: 0.5,
         ignoreZones: [],
       },
@@ -74,7 +74,7 @@ describe("ScannerController", () => {
 
     controller.start();
     await controller.idle;
-    controller.setCatalog({ setCodes: ["mom"], query: "" });
+    controller.setCatalog({ setCodes: ["mom"], booster: "", query: "" });
     await controller.idle;
 
     expect(applets[0].dispose).toHaveBeenCalledOnce();
@@ -90,7 +90,7 @@ describe("ScannerController", () => {
     const factory: AppletFactory = vi.fn(() => loading);
     const controller = new ScannerController(
       { replaceChildren: vi.fn() } as unknown as HTMLElement,
-      { camera: {}, catalog: { setCodes: [], query: "" }, threshold: 0.5, ignoreZones: [] },
+      { camera: {}, catalog: { setCodes: [], booster: "", query: "" }, threshold: 0.5, ignoreZones: [] },
       events, factory, vi.fn(),
     );
     controller.start();

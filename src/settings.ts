@@ -112,6 +112,7 @@ export interface OverlaySettings {
   ignoreTokenCards: boolean;
   ignoreNonPlayableCards: boolean;
   setCodes: readonly string[];
+  booster: "" | "collector";
   query: string;
   /** MediaDeviceInfo.deviceId; empty string selects the default camera. */
   camera: string;
@@ -158,6 +159,7 @@ export const DEFAULT_SETTINGS: Readonly<OverlaySettings> = Object.freeze({
   ignoreTokenCards: true,
   ignoreNonPlayableCards: true,
   setCodes: Object.freeze([]),
+  booster: "",
   query: "",
   camera: "",
   resolution: Object.freeze({ width: 1280, height: 720 }),
@@ -205,6 +207,7 @@ const PARAM = {
   ignoreTokenCards: "ignoretokens",
   ignoreNonPlayableCards: "ignoreunplayable",
   setCodes: "setcode",
+  booster: "booster",
   query: "query",
   camera: "camera",
   resolution: "res",
@@ -454,6 +457,7 @@ export function parseSettings(search: string | URLSearchParams): OverlaySettings
       .flatMap((value) => value.split(","))
       .map((value) => value.trim().toLowerCase())
       .filter((value) => value !== ""))],
+    booster: p.get(PARAM.booster) === "collector" ? "collector" : d.booster,
     query: p.get(PARAM.query)?.trim() ?? d.query,
     camera: p.get(PARAM.camera)?.trim() ?? d.camera,
     resolution: parseResolution(p.get(PARAM.resolution), d.resolution),
@@ -507,6 +511,7 @@ export function serializeSettings(settings: OverlaySettings): URLSearchParams {
   set("ignoreTokenCards", bool(settings.ignoreTokenCards), bool(d.ignoreTokenCards));
   set("ignoreNonPlayableCards", bool(settings.ignoreNonPlayableCards), bool(d.ignoreNonPlayableCards));
   set("setCodes", settings.setCodes.join(","), d.setCodes.join(","));
+  set("booster", settings.booster, d.booster);
   set("query", settings.query, d.query);
   set("camera", settings.camera, d.camera);
   set("resolution", res(settings.resolution), res(d.resolution));

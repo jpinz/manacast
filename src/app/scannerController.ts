@@ -9,6 +9,7 @@ export type ModelStatus =
 
 export interface CatalogSpec {
   setCodes: readonly string[];
+  booster: "" | "collector";
   query: string;
 }
 
@@ -19,7 +20,7 @@ export interface ControllerOptions {
   ignoreZones: readonly IgnoreZone[];
 }
 
-const catalogKey = (catalog: CatalogSpec) => JSON.stringify([catalog.setCodes, catalog.query]);
+const catalogKey = (catalog: CatalogSpec) => JSON.stringify([catalog.setCodes, catalog.booster, catalog.query]);
 
 export interface ScannerEvents {
   onCameraState(state: CameraState): void;
@@ -127,12 +128,14 @@ export class ScannerController {
       this.events.onError(null);
       this.events.onModelStatus({
         kind: "loading",
-        message: this.options.catalog.setCodes.length || this.options.catalog.query ? "Loading card list…" : "Loading card scanner…",
+        message: this.options.catalog.setCodes.length || this.options.catalog.booster || this.options.catalog.query
+          ? "Loading card list…"
+          : "Loading card scanner…",
       });
       try {
         this.catalogRequest = new AbortController();
         const catalog = this.options.catalog;
-        const allowedCardIds = catalog.setCodes.length || catalog.query
+        const allowedCardIds = catalog.setCodes.length || catalog.booster || catalog.query
           ? await this.resolveCardIds(catalog, this.catalogRequest.signal)
           : undefined;
         if (this.catalogRequest.signal.aborted || this.disposed) return;

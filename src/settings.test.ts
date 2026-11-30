@@ -18,7 +18,7 @@ describe("parseSettings", () => {
       "?currency=eur_foil&finishes=1&image=0&name=0&info=off&details=price,set,confidence&ipos=0.1,0.2,0.3,0.4&npos=0.3,0.4,0.2,0.05&dpos=0.5,0.6,0.25,0.3"
         + "&ts=20&nts=32&dts=14&tts=28&dsz=price:28,SET:12,bogus:9,rarity:abc&fts=18"
         + "&follow=1&sides=right,left&duration=0&threshold=0.7&assumefoil=on&ignoreart=1&ignoretokens=on&ignoreunplayable=yes"
-        + "&setcode=woe&query=t%3Acreature&camera=abc&res=1920x1080&mirror=1&theme=light&accent=22c55e&debug=on",
+        + "&setcode=woe&booster=collector&query=t%3Acreature&camera=abc&res=1920x1080&mirror=1&theme=light&accent=22c55e&debug=on",
     );
     expect(s).toEqual<OverlaySettings>({
       currency: "eur_foil",
@@ -55,6 +55,7 @@ describe("parseSettings", () => {
       ignoreTokenCards: true,
       ignoreNonPlayableCards: true,
       setCodes: ["woe"],
+      booster: "collector",
       query: "t:creature",
       camera: "abc",
       resolution: { width: 1920, height: 1080 },
@@ -245,6 +246,7 @@ describe("serializeSettings", () => {
       currency: "tix",
       allFinishes: true,
       setCodes: ["woe", "mom"],
+      booster: "collector",
       query: 't:creature OR name:"Fire & Ice"',
       ignoreArtCards: true,
       ignoreTokenCards: true,
@@ -263,6 +265,7 @@ describe("serializeSettings", () => {
     };
     const query = serializeSettings(changed);
     expect(query.get("setcode")).toBe("woe,mom");
+    expect(query.get("booster")).toBe("collector");
     expect(query.get("ignoreart")).toBe("1");
     expect(query.get("ignoretokens")).toBe("1");
     expect(query.get("ignoreunplayable")).toBe("1");
@@ -287,12 +290,14 @@ describe("serializeSettings", () => {
       ...DEFAULT_SETTINGS,
       camera: "abc",
       setCodes: ["woe"],
+      booster: "collector",
       follow: true,
       allFinishes: true,
       layout: setLayoutBox(DEFAULT_SETTINGS.layout, "name", { x: 0.1, y: 0.1 }),
       followTextSize: 20,
     });
     expect(query.toString()).toBe("finishes=1&npos=0.1%2C0.1%2C0.18%2C0.05&fts=20&follow=1");
+    expect(query.has("booster")).toBe(false);
   });
 });
 
