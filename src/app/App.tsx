@@ -714,6 +714,12 @@ export function App(props: { session: OverlaySession }) {
           addToHistory(card, seenAt, true);
           if (shouldCelebrate(card, settings)) celebrate();
         },
+        onCardUpdated: (card) => {
+          const scanned = scannedHistoryEntry();
+          if (!scanned) return;
+          setScannedHistoryEntry({ ...scanned, cardId: card.id });
+          updateHistory(history().map((entry) => entry.id === scanned.id ? replaceHistoryCard(entry, card) : entry));
+        },
         onError: setLookupError,
       },
       settings.duration * 1000,

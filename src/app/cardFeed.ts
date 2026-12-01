@@ -17,6 +17,8 @@ export interface CardFeedDeps {
   /** Publishes card state to the overlay; `null` hides the panel. */
   publish(card: CardInfo | null, confidence: number | null): void;
   onNewCard(card: CardInfo, seenAt: string): void;
+  /** Replaces the printing of the last pull without recording or celebrating it again. */
+  onCardUpdated?(card: CardInfo): void;
   onError(message: string | null): void;
 }
 
@@ -24,6 +26,7 @@ interface ResolvedCard {
   result: ScannedCard;
   confidence: number | null;
   seenAt: string;
+  detectedAt: number;
   recorded: boolean;
 }
 
@@ -35,6 +38,7 @@ export class CardFeed {
   private lookup: AbortController | null = null;
   private current: ResolvedCard | null = null;
   private displayed: ResolvedCard | null = null;
+  private lastRecorded: { name: string; lastSeen: number } | null = null;
 
   constructor(
     private readonly deps: CardFeedDeps,
@@ -47,6 +51,10 @@ export class CardFeed {
     this.presence.durationMs = value;
   }
 
+  private get dedupeWindowMs(): number {
+    return this.presence.durationMs || 5000;
+  }
+
   get cardId(): string | null {
     return this.displayed?.result.card.id === this.presence.cardId ? this.presence.cardId : null;
   }
@@ -56,7 +64,13 @@ export class CardFeed {
   }
 
   async detected(cardId: string, now: number, confidence: number | null = null): Promise<void> {
-    if (!this.presence.show(cardId, now)) return;
+    if (!this.presence.show(cardId, now)) {
+      if (!this.current?.recorded || !this.lastRecorded) return;
+      if (now - this.lastRecorded.lastSeen < this.dedupeWindowMs) {
+        this.lastRecorded.lastSeen = now;
+        return;
+      }
+    }
     const seenAt = new Date().toISOString();
     this.lookup?.abort();
     this.current = null;
@@ -70,7 +84,7 @@ export class CardFeed {
         ? { ...scanned, card: { ...scanned.card, assumedFoil: true } }
         : scanned;
       this.deps.onError(null);
-      this.current = { result, confidence, seenAt, recorded: false };
+      this.current = { result, confidence, seenAt, detectedAt: now, recorded: false };
       this.refreshIgnoreRules();
     } catch (error) {
       if (controller.signal.aborted) return;
@@ -97,7 +111,13 @@ export class CardFeed {
         current.recorded = true;
         this.displayed = current;
         this.deps.publish(current.result.card, current.confidence);
-        if (isNew) this.deps.onNewCard(current.result.card, current.seenAt);
+        if (isNew) {
+          const samePull = this.lastRecorded?.name === current.result.card.name
+            && current.detectedAt - this.lastRecorded.lastSeen < this.dedupeWindowMs;
+          this.lastRecorded = { name: current.result.card.name, lastSeen: current.detectedAt };
+          if (samePull) this.deps.onCardUpdated?.(current.result.card);
+          else this.deps.onNewCard(current.result.card, current.seenAt);
+        }
       }
     } else if (this.displayed && this.deps.shouldIgnore(this.displayed.result)) {
       this.displayed = null;
@@ -111,6 +131,7 @@ export class CardFeed {
   }
 
   clear(): void {
+    this.lastRecorded = null;
     this.presence.clear();
     this.hide();
   }
