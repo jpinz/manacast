@@ -20,6 +20,96 @@ function scanned(overrides: Partial<ScannedCard> = {}): ScannedCard {
 }
 
 describe("CardFeed", () => {
+  function printingFeed(durationMs = 8000) {
+    const publish = vi.fn();
+    const onNewCard = vi.fn();
+    const onCardUpdated = vi.fn();
+    const feed = new CardFeed({
+      lookup: async (id) => scanned({
+        card: { ...card, id, name: id === "other" ? "Other card" : card.name },
+      }),
+      shouldIgnore: () => false,
+      assumeFoil: () => false,
+      publish,
+      onNewCard,
+      onCardUpdated,
+      onError: vi.fn(),
+    }, durationMs);
+    return { feed, publish, onNewCard, onCardUpdated };
+  }
+
+  it("updates printing flips without repeating the history and celebration callback", async () => {
+    const { feed, publish, onNewCard, onCardUpdated } = printingFeed();
+
+    await feed.detected("print-1", 0, 0.55);
+    await feed.detected("print-2", 3450, 0.62);
+    await feed.detected("print-1", 10080, 0.68);
+
+    expect(onNewCard).toHaveBeenCalledOnce();
+    expect(onCardUpdated.mock.calls).toEqual([
+      [{ ...card, id: "print-2" }],
+      [card],
+    ]);
+    expect(publish).toHaveBeenLastCalledWith(card, 0.68);
+    expect(feed.cardId).toBe(card.id);
+  });
+
+  it.each(["print-1", "print-2"])("counts the same name again after the window (%s)", async (printing) => {
+    const { feed, onNewCard, onCardUpdated } = printingFeed();
+
+    await feed.detected("print-1", 0);
+    await feed.detected(printing, 8000);
+
+    expect(onNewCard).toHaveBeenCalledTimes(2);
+    expect(onCardUpdated).not.toHaveBeenCalled();
+  });
+
+  it("counts a different name immediately and does not deduplicate against older pulls", async () => {
+    const { feed, onNewCard, onCardUpdated } = printingFeed();
+
+    await feed.detected("print-1", 0);
+    await feed.detected("other", 1);
+    await feed.detected("print-2", 2);
+
+    expect(onNewCard).toHaveBeenCalledTimes(3);
+    expect(onCardUpdated).not.toHaveBeenCalled();
+  });
+
+  it("extends the window when the same printing is recognized again", async () => {
+    const { feed, onNewCard, onCardUpdated } = printingFeed();
+
+    await feed.detected("print-1", 0);
+    await feed.detected("print-1", 7000);
+    await feed.detected("print-2", 10000);
+
+    expect(onNewCard).toHaveBeenCalledOnce();
+    expect(onCardUpdated).toHaveBeenCalledOnce();
+  });
+
+  it("counts the same name again after panel expiry or explicit clear", async () => {
+    const { feed, onNewCard, onCardUpdated } = printingFeed();
+
+    await feed.detected("print-1", 0);
+    feed.tick(8000);
+    await feed.detected("print-2", 8001);
+    feed.clear();
+    await feed.detected("print-1", 8002);
+
+    expect(onNewCard).toHaveBeenCalledTimes(3);
+    expect(onCardUpdated).not.toHaveBeenCalled();
+  });
+
+  it("uses a finite five-second window when panel duration is zero", async () => {
+    const { feed, onNewCard, onCardUpdated } = printingFeed(0);
+
+    await feed.detected("print-1", 0);
+    await feed.detected("print-2", 1000);
+    await feed.detected("print-1", 6000);
+
+    expect(onNewCard).toHaveBeenCalledTimes(2);
+    expect(onCardUpdated).toHaveBeenCalledOnce();
+  });
+
   it("aborts stale lookups and only publishes the latest detected card", async () => {
     const requests: { signal: AbortSignal; resolve(card: ScannedCard): void }[] = [];
     const publish = vi.fn();
@@ -123,7 +213,7 @@ describe("CardFeed", () => {
     let assumeFoil = true;
     let finish!: (value: ScannedCard) => void;
     const foilCard = { ...card, foilAvailable: true };
-    const nonfoilCard = { ...card, id: "nonfoil", foilAvailable: false };
+    const nonfoilCard = { ...card, id: "nonfoil", name: "Nonfoil card", foilAvailable: false };
     const lookup = vi.fn()
       .mockImplementationOnce(() => new Promise<ScannedCard>((resolve) => { finish = resolve; }))
       .mockResolvedValueOnce(scanned({ card: foilCard }))
