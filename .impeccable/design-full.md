@@ -15,43 +15,43 @@ colors:
   focus: "#8ae6da"
 typography:
   display:
-    fontFamily: '"Bricolage Grotesque", sans-serif'
+    fontFamily: '"Allo", system-ui, sans-serif'
     fontSize: "clamp(3.25rem, 6.8vw, 6rem)"
     fontWeight: 700
     lineHeight: 0.99
-    letterSpacing: "-0.04em"
+    letterSpacing: "-0.025em"
   headline:
-    fontFamily: '"Bricolage Grotesque", sans-serif'
+    fontFamily: '"Allo", system-ui, sans-serif'
     fontSize: "clamp(2.25rem, 4vw, 3.75rem)"
     fontWeight: 700
     lineHeight: 1.08
-    letterSpacing: "-0.035em"
+    letterSpacing: "-0.02em"
   title:
-    fontFamily: '"Bricolage Grotesque", sans-serif'
+    fontFamily: '"Allo", system-ui, sans-serif'
     fontSize: "1.4rem"
     fontWeight: 700
     lineHeight: 1.25
   app-title:
-    fontFamily: '"Segoe UI", system-ui, -apple-system, sans-serif'
+    fontFamily: '"Allo", system-ui, sans-serif'
     fontSize: "1.5rem"
     fontWeight: 650
     lineHeight: 1.35
     letterSpacing: "-0.025em"
   body:
-    fontFamily: '"Segoe UI", system-ui, -apple-system, sans-serif'
+    fontFamily: '"Allo", system-ui, sans-serif'
     fontSize: "1rem"
     lineHeight: 1.6
   app-section:
-    fontFamily: '"Segoe UI", system-ui, -apple-system, sans-serif'
+    fontFamily: '"Allo", system-ui, sans-serif'
     fontSize: "1rem"
     fontWeight: 700
     lineHeight: 1.35
   label:
-    fontFamily: '"Segoe UI", system-ui, -apple-system, sans-serif'
+    fontFamily: '"Allo", system-ui, sans-serif'
     fontSize: "0.8rem"
     lineHeight: 1.35
   check-label:
-    fontFamily: '"Segoe UI", system-ui, -apple-system, sans-serif'
+    fontFamily: '"Allo", system-ui, sans-serif'
     fontSize: "0.85rem"
     lineHeight: 1.35
 rounded:
@@ -125,7 +125,7 @@ A matte printed-playmat world: teal fields, deep ink working zones, ivory letter
 
 The ManaCast "Card & Cast" mark places a tilted yellow card carrying a `((•))` signal over an ivory outlined card on an ink tile, showing the physical card becoming its on-stream copy. It appears beside the wordmark and as the browser favicon. Construction, usage, design principles and the core flow are in `brand/BRAND.md`.
 
-The shared palette does not imply identical typography or density. The landing uses self-hosted Bricolage Grotesque for headings; the app uses the system UI stack for operative text. The display face is not loaded by the app entry point.
+The shared palette does not imply identical typography or density. The landing, app and overlay use self-hosted Allo, with rounder landing headings and compact operative text.
 
 **Key Characteristics:**
 - Matte tonal zones with thin, visible boundaries.
@@ -160,9 +160,7 @@ Status colors remain semantic: active dots use green (`#76cfa6`); error text use
 
 ## Typography
 
-**Display Font:** Bricolage Grotesque, sans-serif fallback. The variable font is self-hosted at `assets/fonts/bricolage-grotesque-latin.woff2`, declared for weights 400–700 with swap loading; its license is `public/fonts/OFL.txt`.
-
-**Body Font:** Segoe UI, system-ui, -apple-system, sans-serif. This also supplies all app headings; those are task labels, not landing display typography.
+**Font:** Allo, with system-ui and sans-serif fallbacks. The variable font is self-hosted at `assets/fonts/allo-variable.woff2`, declared for weights 100–900 with swap loading; its license is `public/fonts/allo-OFL.txt`. Optical sizing follows the text size. Landing headings and the landing wordmark use roundness 70, selected app headings and overlay card names use 60, and other text uses the default 50.
 
 ### Hierarchy
 - **Display / Headline / Title:** frontmatter roles map to the landing hero, section headings and setup-step headings. At the landing narrow breakpoint, Display becomes `clamp(2.75rem, 9vw, 4.5rem)` with line-height (1.05).
@@ -171,7 +169,7 @@ Status colors remain semantic: active dots use green (`#76cfa6`); error text use
 - **Label / Check label:** app field labels and checkbox text. Help uses (0.8rem) with line-height (1.45). App metadata commonly uses (0.75–0.85rem).
 - Numeric outputs, resolution tags, counters and setup-step numbers use tabular figures.
 
-**The Two Registers Rule.** Keep Bricolage's expressive landing headings distinct from the app's compact system UI hierarchy.
+**The Two Registers Rule.** Use Allo's rounder landing headings and restrained app typography for their distinct roles.
 
 ## Layout
 

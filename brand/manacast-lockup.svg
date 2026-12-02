@@ -6,5 +6,5 @@
     <circle cx="28" cy="23" r="2.6" fill="#082c38"/>
     <path d="M31.2 19.8a4.5 4.5 0 0 1 0 6.4M33.7 17.3a8 8 0 0 1 0 11.4M24.8 19.8a4.5 4.5 0 0 0 0 6.4M22.3 17.3a8 8 0 0 0 0 11.4" fill="none" stroke="#082c38" stroke-width="2.3" stroke-linecap="round"/>
   </g>
-  <text x="60" y="34" fill="#f4f8ec" font-family="'Bricolage Grotesque', 'Segoe UI', system-ui, sans-serif" font-size="29" font-weight="700" letter-spacing="-1">Mana<tspan fill="#ffd45c">Cast</tspan></text>
+  <text x="60" y="34" fill="#f4f8ec" font-family="'Allo', system-ui, sans-serif" font-size="29" font-weight="700" letter-spacing="-0.6" style="font-variation-settings: 'ROND' 70">Mana<tspan fill="#ffd45c">Cast</tspan></text>
 </svg>

@@ -1,3 +1,5 @@
+@import "../fonts.css";
+
 :root {
   --accent: #ffd45c;
   --panel-rgb: 16 51 60;
@@ -31,7 +33,7 @@ body,
   height: 100%;
   overflow: hidden;
   background: transparent;
-  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+  font-family: "Allo", system-ui, sans-serif;
 }
 
 .debug-outline {
@@ -475,6 +477,7 @@ body,
   font-weight: 700;
   line-height: 1.2;
   letter-spacing: -0.015em;
+  font-variation-settings: "ROND" 60;
 }
 
 .card-details {
