@@ -1,3 +1,5 @@
+@import "../fonts.css";
+
 :root {
   color-scheme: dark;
   --bg: #08232c;
@@ -30,7 +32,7 @@ body {
   min-height: 100%;
   background: var(--bg);
   color: var(--fg);
-  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+  font-family: "Allo", system-ui, sans-serif;
 }
 
 ::selection {
@@ -184,6 +186,7 @@ select {
   margin: 0;
   font-size: 1rem;
   line-height: 1.35;
+  font-variation-settings: "ROND" 60;
 }
 
 .preview__heading h2 {

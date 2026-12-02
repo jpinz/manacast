@@ -28,7 +28,7 @@ The front card tilts toward the viewer (+7°) and the physical card tilts away (
 
 - **Minimum size:** 16px for the tiled mark; 20px for the mono mark.
 - **Clear space:** at least a quarter of the mark's width on every side.
-- **Wordmark:** Bricolage Grotesque 700, tracking −0.035em, written as one word, ManaCast, with a capital C. The lockup SVG uses live text. Outline it before using the lockup where the font is unavailable.
+- **Wordmark:** Allo 700 with roundness 70, tracking approximately −0.02em, written as one word, ManaCast, with a capital C. The lockup SVG uses live text. Outline it before using the lockup where the font is unavailable.
 - **Colors:** Landing Ink `#082c38`, Ivory `#f4f8ec`, Action Yellow `#ffd45c`. Only the signal card is yellow.
 - **Don't:** recolor the cards individually, remove the tilt, add shadows or glows, place the full-color mark on yellow, or use official Magic mana symbols in place of the signal. ManaCast is not affiliated with Wizards of the Coast.
 
