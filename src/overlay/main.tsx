@@ -1,4 +1,5 @@
 import { render } from "@solidjs/web";
+import "../styles/theme.css";
 import "./overlay.css";
 import { isSessionId, PREVIEW_PARAM, SESSION_PARAM } from "../overlayState";
 import { parseSettings } from "../settings";

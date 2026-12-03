@@ -1,5 +1,5 @@
 import { render } from "@solidjs/web";
-import "../app/app.css";
+import "../styles/theme.css";
 import "./landing.css";
 import { Landing } from "./Landing";
 

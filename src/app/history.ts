@@ -41,6 +41,27 @@ export function removeHistoryEntries(entries: readonly HistoryEntry[], ids: read
   return entries.filter((entry) => !removed.has(entry.id));
 }
 
+/**
+ * Puts removed entries back where they were in `before`, keeping entries added
+ * since then on top and any edits made since then to the surviving entries.
+ */
+export function restoreHistoryEntries(
+  current: readonly HistoryEntry[],
+  before: readonly HistoryEntry[],
+  ids: readonly string[],
+): HistoryEntry[] {
+  const restored = new Set(ids);
+  const currentById = new Map(current.map((entry) => [entry.id, entry]));
+  const beforeIds = new Set(before.map((entry) => entry.id));
+  const added = current.filter((entry) => !beforeIds.has(entry.id));
+  const kept = before.flatMap((entry) => {
+    const now = currentById.get(entry.id);
+    if (now) return [now];
+    return restored.has(entry.id) ? [entry] : [];
+  });
+  return [...added, ...kept];
+}
+
 export function previousCards(
   entries: readonly HistoryEntry[],
   displayedCard: CardInfo | null,

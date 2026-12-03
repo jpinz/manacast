@@ -2,7 +2,7 @@ import { createMemo, createSignal, onSettled, Show } from "solid-js";
 import type { CardInfo } from "../scryfall";
 import type { OverlaySettings } from "../settings";
 import { placeFollowPanel, type FollowPlacement, type Size } from "./followPlacement";
-import { CardDetails, CardImage, CardName } from "./Panel";
+import { CardDetails, CardImage, CardName, SURFACE } from "./Panel";
 
 /** Compact panel placed beside the tracked card; it keeps its last placement and content while fading out. */
 export function FollowPanel(props: {
@@ -38,9 +38,11 @@ export function FollowPanel(props: {
     <aside
       ref={element}
       class={[
-        "follow",
-        "surface",
-        { "follow--visible": props.visible && placement() !== null, "follow--measuring": placement() === null },
+        SURFACE,
+        "pointer-events-none absolute w-max max-w-[32.5em] flex-row items-center",
+        "[transition:opacity_180ms_ease,left_80ms_linear,top_80ms_linear] motion-reduce:transition-none",
+        props.visible && placement() !== null ? "opacity-100" : "opacity-0",
+        { invisible: placement() === null },
       ]}
       data-side={placement()?.side}
       style={{
@@ -55,11 +57,11 @@ export function FollowPanel(props: {
         {(card) => (
           <>
             <Show when={props.settings.showImage && (card().imageUrl || props.placeholder)}>
-              <div class="follow__image">
+              <div class="w-[10em] flex-none">
                 <CardImage card={card()} placeholder={props.placeholder} />
               </div>
             </Show>
-            <div class="follow__body">
+            <div class="grid max-w-[20em] min-w-0 gap-[0.35em]">
               <CardName card={card()} />
               <Show when={props.settings.details.length > 0}>
                 <CardDetails

@@ -48,6 +48,14 @@ export function cameraErrorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
+function loadErrorMessage(error: unknown, loadingCatalog: boolean): string {
+  if (loadingCatalog) {
+    const detail = (error instanceof Error ? error.message : String(error)).replace(/\.+$/, "");
+    return `Couldn't load the card list: ${detail}. Check the Recognition filters, then press “Start camera” to try again.`;
+  }
+  return "Couldn't load the card scanner. Check your connection, then press “Start camera” to try again.";
+}
+
 /**
  * Owns the CollectorVision applet and the webcam. Callers state what they want
  * (camera on/off, which device, which catalog); the controller converges on it
@@ -132,13 +140,16 @@ export class ScannerController {
           ? "Loading card list…"
           : "Loading card scanner…",
       });
+      let loadingCatalog = false;
       try {
         this.catalogRequest = new AbortController();
         const catalog = this.options.catalog;
-        const allowedCardIds = catalog.setCodes.length || catalog.booster || catalog.query
+        loadingCatalog = !!(catalog.setCodes.length || catalog.booster || catalog.query);
+        const allowedCardIds = loadingCatalog
           ? await this.resolveCardIds(catalog, this.catalogRequest.signal)
           : undefined;
         if (this.catalogRequest.signal.aborted || this.disposed) return;
+        loadingCatalog = false;
         this.events.onModelStatus({ kind: "loading", message: "Loading card scanner…" });
         const applet = await this.load(allowedCardIds);
         if (this.disposed || catalogKey(catalog) !== catalogKey(this.options.catalog)) {
@@ -152,7 +163,8 @@ export class ScannerController {
       } catch (error) {
         if (this.catalogRequest?.signal.aborted || this.disposed) return;
         this.wanted = false;
-        this.events.onError(error instanceof Error ? error.message : String(error));
+        console.error(loadingCatalog ? "Could not load the card list" : "Could not load the card scanner", error);
+        this.events.onError(loadErrorMessage(error, loadingCatalog));
         return;
       }
     }

@@ -13,7 +13,7 @@ import { LAYOUT_ITEMS, parseSettings, type LayoutBox, type LayoutItem, type Over
 import { moveLayoutBox, resizeLayoutBox, sameLayoutBox, type Point } from "./dragPosition";
 import { FollowPanel } from "./FollowPanel";
 import type { Size } from "./followPlacement";
-import { CardDetails, CardImage, CardName, useShownCard } from "./Panel";
+import { CardDetails, CardImage, CardName, NOTICE, useShownCard } from "./Panel";
 import { Pinned, type DragMode } from "./Pinned";
 import { SAMPLE_CARD, SAMPLE_CORNERS } from "./sampleCard";
 import { Celebration } from "./Celebration";
@@ -301,8 +301,8 @@ export function Overlay(props: { settings: OverlaySettings; sessionId: string | 
       <Celebration event={celebration()} sound={settings().celebrationSound} preview={props.preview} />
       <Show when={debugOutline()}>
         {(points) => (
-          <svg class="debug-outline" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-            <polygon points={points()} />
+          <svg class="pointer-events-none absolute inset-0 size-full" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+            <polygon class="fill-none stroke-(--accent) stroke-3 [vector-effect:non-scaling-stroke]" points={points()} />
           </svg>
         )}
       </Show>
@@ -325,10 +325,12 @@ export function Overlay(props: { settings: OverlaySettings; sessionId: string | 
         <Pinned item="total" box={box("total")} canvas={canvas()} fontSize={settings().totalTextSize ?? settings().textSize}
           backgroundOpacity={settings().backgroundOpacity.total}
           visible={true} editing={editing()} dragging={dragMode("total")} {...pinnedProps}>
-          <div class="total-value">
-            <span>Total value</span>
-            <strong>{total().text}</strong>
-            <Show when={total().missing > 0}><small>{total().missing} unpriced</small></Show>
+          <div class="flex flex-wrap items-baseline gap-x-[0.7em] gap-y-[0.4em] tabular-nums">
+            <span class="text-[0.8em] text-(--panel-muted)">Total value</span>
+            <strong class="text-[1.3em] leading-tight font-semibold text-(--panel-accent)">{total().text}</strong>
+            <Show when={total().missing > 0}>
+              <small class="text-[0.8em] text-(--panel-muted)">{total().missing} unpriced</small>
+            </Show>
           </div>
         </Pinned>
       </Show>
@@ -338,12 +340,14 @@ export function Overlay(props: { settings: OverlaySettings; sessionId: string | 
           visible={displayHighest() !== null} editing={editing()} dragging={dragMode("highest")} {...pinnedProps}>
           <Show when={displayHighest()}>
             {(current) => (
-              <div class="highest-value">
-                <div class="highest-value__image"><CardImage card={current()} placeholder /></div>
-                <div class="highest-value__body">
-                  <span>Highest value card</span>
+              <div class="flex h-full min-h-0 gap-[0.75em]">
+                <div class="aspect-[488/680] h-full max-w-[45%] flex-[0_1_auto] *:size-full *:object-contain">
+                  <CardImage card={current()} placeholder />
+                </div>
+                <div class="flex min-w-0 flex-col items-start gap-[0.4em]">
+                  <span class="text-[0.8em] text-(--panel-muted)">Highest value card</span>
                   <CardName card={current()} />
-                  <strong>{formatPrice(current(), settings().currency)?.text ?? "No price data"}</strong>
+                  <strong class="text-[1.3em] leading-tight font-semibold text-(--panel-accent) tabular-nums">{formatPrice(current(), settings().currency)?.text ?? "No price data"}</strong>
                 </div>
               </div>
             )}
@@ -355,22 +359,24 @@ export function Overlay(props: { settings: OverlaySettings; sessionId: string | 
           backgroundOpacity={settings().backgroundOpacity.previous}
           visible={editing() || (displayPrevious().length > 0 && settings().previousCardFields.length > 0)}
           editing={editing()} dragging={dragMode("previous")} {...pinnedProps}>
-          <div class="previous-cards">
-            <p class="previous-cards__heading">Previous cards</p>
-            <ol class="previous-cards__list">
+          <div class="flex h-full min-h-0 flex-col gap-[0.4em]">
+            <p class="text-[0.8em] text-(--panel-muted)">Previous cards</p>
+            <ol class="flex min-h-0 flex-[1_1_auto] flex-col gap-[0.4em]">
               <For each={displayPrevious()}>
                 {(previous) => (
-                  <li class="previous-cards__item">
+                  <li class="flex max-h-[4.25em] min-h-0 min-w-0 flex-[1_1_0] items-center gap-[0.65em]">
                     <Show when={settings().previousCardFields.includes("image")}>
-                      <div class="previous-cards__image"><CardImage card={previous} placeholder /></div>
+                      <div class="aspect-[488/680] h-full flex-none *:size-full *:object-contain *:text-[0.55em]">
+                        <CardImage card={previous} placeholder />
+                      </div>
                     </Show>
                     <Show when={settings().previousCardFields.includes("name") || settings().previousCardFields.includes("price")}>
-                      <div class="previous-cards__body">
+                      <div class="flex min-w-0 flex-col gap-[0.15em]">
                         <Show when={settings().previousCardFields.includes("name")}>
-                          <span class="previous-cards__name">{previous.name}</span>
+                          <span class="line-clamp-2 leading-tight font-medium">{previous.name}</span>
                         </Show>
                         <Show when={settings().previousCardFields.includes("price")}>
-                          <span class="previous-cards__price">{formatPrice(previous, settings().currency)?.text ?? "No price data"}</span>
+                          <span class="font-semibold text-(--panel-accent) tabular-nums">{formatPrice(previous, settings().currency)?.text ?? "No price data"}</span>
                         </Show>
                       </div>
                     </Show>
@@ -424,7 +430,12 @@ export function Overlay(props: { settings: OverlaySettings; sessionId: string | 
       </Show>
       <Show when={followEnabled()}>
         <Show when={editing()}>
-          <div class="ghost-card" aria-hidden="true">Tracked card</div>
+          <div
+            class="pointer-events-none absolute top-1/4 left-2/5 grid h-1/2 w-1/5 place-items-center rounded-[4.75%/3.4%] border-4 border-dashed border-(--accent) text-[28px] font-semibold text-(--accent) opacity-60"
+            aria-hidden="true"
+          >
+            Tracked card
+          </div>
         </Show>
         <FollowPanel
           card={shown()}
@@ -437,23 +448,27 @@ export function Overlay(props: { settings: OverlaySettings; sessionId: string | 
         />
       </Show>
       <Show when={!props.sessionId}>
-        <p class="notice">This overlay URL has no session. Copy the OBS URL from the scanner app.</p>
+        <p class={NOTICE}>This overlay URL has no session. Copy the OBS URL from the scanner app.</p>
       </Show>
       <Show when={props.sessionId && !props.preview && !connected()}>
-        <form class="connection-prompt" onSubmit={submitPassword}>
-          <strong>Connect to OBS</strong>
-          <span>{connectionMessage()}</span>
-          <label>
+        <form
+          class="absolute top-4 left-1/2 grid w-[min(360px,90%)] -translate-x-1/2 gap-2.5 rounded-box border border-(--panel-border) bg-[rgb(var(--panel-rgb)/0.98)] p-4 text-sm text-(--panel-fg) in-data-[theme=light]:scheme-light"
+          onSubmit={submitPassword}
+        >
+          <strong class="font-semibold">Connect to OBS</strong>
+          <span class="wrap-anywhere text-(--panel-muted)">{connectionMessage()}</span>
+          <label class="grid gap-1.5">
             OBS WebSocket password
             <input
+              class="min-h-9 rounded-control border border-(--panel-border) bg-(--panel-raised) px-2.5 py-1.5 text-(--panel-fg)"
               type="password"
               autocomplete="current-password"
               value={password()}
               onInput={(event) => setPassword(event.currentTarget.value)}
             />
           </label>
-          <button type="submit">Connect</button>
-          <small>Password is stored in this OBS browser profile. Copying the URL from the scanner again also includes it.</small>
+          <button type="submit" class="btn bg-(--accent) text-on-accent hover:brightness-110">Connect</button>
+          <small class="wrap-anywhere text-(--panel-muted)">Password is stored in this OBS browser profile. Copying the URL from the scanner again also includes it.</small>
         </form>
       </Show>
     </>
