@@ -3,6 +3,7 @@ import { For, Show } from "solid-js";
 import type { LayoutBox, LayoutItem } from "../settings";
 import { RESIZE_HANDLES, type ResizeHandle } from "./dragPosition";
 import type { Size } from "./followPlacement";
+import { SURFACE } from "./Panel";
 
 const LABELS: Record<LayoutItem, string> = {
   image: "Picture",
@@ -22,6 +23,21 @@ export const HANDLE_CURSORS: Record<ResizeHandle, string> = {
   sw: "nesw-resize",
   nw: "nwse-resize",
   se: "nwse-resize",
+};
+
+/**
+ * Handles are large because the editing preview is shown scaled down to about a third.
+ * The hit area is `--handle` square; the visible grip is its ::after.
+ */
+const HANDLE_CLASSES: Record<ResizeHandle, string> = {
+  n: "inset-x-(--handle) top-[calc(var(--handle)/-2)] h-(--handle) after:h-3.5 after:w-[min(64px,100%)]",
+  s: "inset-x-(--handle) bottom-[calc(var(--handle)/-2)] h-(--handle) after:h-3.5 after:w-[min(64px,100%)]",
+  e: "inset-y-(--handle) right-[calc(var(--handle)/-2)] w-(--handle) after:h-[min(64px,100%)] after:w-3.5",
+  w: "inset-y-(--handle) left-[calc(var(--handle)/-2)] w-(--handle) after:h-[min(64px,100%)] after:w-3.5",
+  ne: "top-[calc(var(--handle)/-2)] right-[calc(var(--handle)/-2)] size-(--handle) after:size-full",
+  nw: "top-[calc(var(--handle)/-2)] left-[calc(var(--handle)/-2)] size-(--handle) after:size-full",
+  se: "bottom-[calc(var(--handle)/-2)] right-[calc(var(--handle)/-2)] size-(--handle) after:size-full",
+  sw: "bottom-[calc(var(--handle)/-2)] left-[calc(var(--handle)/-2)] size-(--handle) after:size-full",
 };
 
 /** What the pointer is doing to a component: moving it, or resizing it from a handle. */
@@ -61,13 +77,13 @@ export function Pinned(props: {
   return (
     <section
       class={[
-        "pinned",
-        `pinned--${props.item}`,
-        {
-          "pinned--visible": props.visible,
-          "pinned--editing": props.editing,
-          "pinned--dragging": props.dragging !== null,
-        },
+        "absolute transition-[opacity,translate] duration-250 ease-out motion-reduce:transition-none",
+        props.visible ? "opacity-100" : "translate-y-[0.75em] opacity-0",
+        props.editing
+          ? "pointer-events-auto touch-none outline-4 outline-(--accent) outline-dashed select-none"
+          : "pointer-events-none",
+        props.editing && (props.dragging !== null ? "cursor-grabbing" : "cursor-grab"),
+        { "flex items-center justify-center": props.item === "image" },
       ]}
       style={{
         left: `${props.box.x * 100}%`,
@@ -84,17 +100,31 @@ export function Pinned(props: {
       onPointerCancel={(event) => props.onDragEnd(event, true)}
     >
       <div
-        class={["pinned__content", { surface: props.item !== "image" }]}
+        class={[
+          "size-full wrap-anywhere",
+          props.item === "image"
+            ? "flex-none overflow-visible *:shadow-[0_0.75em_2.5em_rgb(0_0_0/0.45)]"
+            : `${SURFACE} flex-col overflow-hidden`,
+        ]}
         style={{ ...fitted(), "--panel-opacity": props.backgroundOpacity }}
       >
         {props.children}
       </div>
       <Show when={props.editing}>
-        <span class="pinned__label" aria-hidden="true">{LABELS[props.item]}</span>
+        <span
+          class="pointer-events-none absolute top-[18px] left-[18px] z-1 rounded-control bg-(--accent) px-3 py-1 text-[22px] leading-tight font-semibold text-on-accent"
+          aria-hidden="true"
+        >
+          {LABELS[props.item]}
+        </span>
         <For each={RESIZE_HANDLES}>
           {(handle) => (
             <span
-              class={["pinned__handle", `pinned__handle--${handle}`]}
+              class={[
+                "absolute z-2 grid place-items-center [--handle:28px]",
+                "after:rounded-[6px] after:border-3 after:border-inset after:bg-(--accent) after:content-['']",
+                HANDLE_CLASSES[handle],
+              ]}
               data-handle={handle}
               style={{ cursor: HANDLE_CURSORS[handle] }}
               aria-hidden="true"

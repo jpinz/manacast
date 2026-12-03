@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CardInfo } from "../scryfall";
-import { highestValueCard, parseHistory, previousCards, removeHistoryEntries, replaceHistoryCard, summarizeHistory, type HistoryEntry } from "./history";
+import { highestValueCard, parseHistory, previousCards, removeHistoryEntries, replaceHistoryCard, restoreHistoryEntries, summarizeHistory, type HistoryEntry } from "./history";
 
 const card: CardInfo = {
   id: "one", name: "Card", setName: "Set", setCode: "SET", collectorNumber: "1",
@@ -38,6 +38,16 @@ describe("card history", () => {
     expect(removeHistoryEntries(entries, [entry.id, other.id])).toEqual([duplicate]);
     expect(removeHistoryEntries(entries, [])).toEqual(entries);
     expect(removeHistoryEntries(entries, entries.map(({ id }) => id))).toEqual([]);
+  });
+
+  it("undoes a removal in place, keeping newer scans, later edits and later removals", () => {
+    const [a, b, c, d] = ["a", "b", "c", "d"].map((id) => ({ ...entry, id }));
+    const before = [a, b, c, d];
+    const edited = { ...c, card: { ...card, id: "edited" } };
+    const scanned = { ...entry, id: "new" };
+    const current = [scanned, edited];
+
+    expect(restoreHistoryEntries(current, before, [b.id, d.id])).toEqual([scanned, b, edited, d]);
   });
 
   it("selects the newest five saved cards while excluding only the active occurrence", () => {

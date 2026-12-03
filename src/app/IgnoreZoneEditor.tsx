@@ -206,14 +206,14 @@ export function IgnoreZoneEditor(props: {
           }} />
         )}
       </div></Portal>
-      <div class="ignore-controls">
-        <p>Drag on the video to draw a zone. Drag a zone to move it, or drag its handles to resize it.</p>
-        <div class="preview__actions">
-          <button type="button" class="button button--secondary" onClick={addZone}>Add zone</button>
-          <button type="button" class="button button--secondary" onClick={props.onDone}>Done</button>
+      <div class="mt-3 flex flex-wrap items-center gap-2 text-[0.8125rem] leading-relaxed text-muted">
+        <p class="basis-full">Drag on the video to draw a zone. Drag a zone to move it, or drag its handles to resize it.</p>
+        <div class="contents">
+          <button type="button" class="btn btn-secondary" onClick={addZone}>Add zone</button>
+          <button type="button" class="btn btn-secondary" onClick={props.onDone}>Done</button>
         </div>
         <For each={props.zones}>{(_zone, index) => (
-          <button type="button" class="button button--secondary" onClick={() => remove(index())}>
+          <button type="button" class="btn btn-ghost" onClick={() => remove(index())}>
             Remove zone {index() + 1}
           </button>
         )}</For>

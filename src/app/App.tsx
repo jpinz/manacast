@@ -54,7 +54,7 @@ import {
 import { CardFeed, isIgnoredCard } from "./cardFeed";
 import { resolveCatalogCardIds } from "./cardCatalog";
 import { HistoryPanel } from "./HistoryPanel";
-import { HISTORY_STORAGE_KEY, highestValueCard, parseHistory, previousCards, removeHistoryEntries, replaceHistoryCard, summarizeHistory, type HistoryEntry, type ScannedHistoryEntry } from "./history";
+import { HISTORY_STORAGE_KEY, highestValueCard, parseHistory, previousCards, removeHistoryEntries, replaceHistoryCard, restoreHistoryEntries, summarizeHistory, type HistoryEntry, type ScannedHistoryEntry } from "./history";
 import { IgnoreZoneEditor } from "./IgnoreZoneEditor";
 import type { OverlaySession } from "./overlaySession";
 import { cameraConstraints, createScanner } from "./scanner";
@@ -81,6 +81,19 @@ const PREVIOUS_CARD_FIELD_LABELS: Record<PreviousCardField, string> = {
 };
 
 type Option = { value: string; label: string };
+
+const LABEL = "grid gap-1.5 field-label has-disabled:text-subtle";
+const HELP = "text-[0.8125rem] leading-relaxed text-subtle";
+const ERROR = "text-[0.8125rem] leading-relaxed text-danger";
+const RANGE = "h-6 w-full cursor-pointer accent-accent disabled:cursor-not-allowed disabled:opacity-50";
+const FIELDSET = "grid min-w-0 gap-4";
+const SUBGROUP = "grid min-w-0 gap-4 border-t border-line pt-5";
+const SUBGROUP_LEGEND = "float-left w-full text-sm font-medium text-fg";
+const CHECK_LIST = "grid min-w-0 gap-2.5";
+const CHECK_LIST_LEGEND = "float-left w-full field-label";
+const DETAIL_SETTING = "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2";
+const RANGE_HEADING = "flex justify-between gap-4 field-label group-has-[:disabled]:text-subtle";
+const OUTPUT = "text-accent tabular-nums group-has-[:disabled]:text-subtle";
 const WORKSPACE_TABS = [
   { id: "camera", label: "Camera", title: "Camera setup", hint: "Choose your camera before starting the preview." },
   { id: "recognition", label: "Recognition", title: "Recognition", hint: "Fine-tune which cards appear on your stream." },
@@ -130,9 +143,9 @@ function toggleListParam<T extends string>(allowed: readonly T[], current: reado
 
 function SelectField(props: { label: string; value: string; options: Option[]; disabled?: boolean; onChange(value: string): void }) {
   return (
-    <label>
+    <label class={LABEL}>
       {props.label}
-      <select disabled={props.disabled} onChange={(event) => props.onChange(event.currentTarget.value)}>
+      <select class="field cursor-pointer disabled:cursor-not-allowed" disabled={props.disabled} onChange={(event) => props.onChange(event.currentTarget.value)}>
         {/* `selected` per option, since a select's value can't be set before its options exist. */}
         <For each={props.options} keyed={(option) => option.value}>
           {(option) => (
@@ -155,13 +168,14 @@ function BackgroundOpacityField(props: {
 }) {
   const id = () => `${props.component}-background-opacity`;
   return (
-    <div class="range-field background-opacity">
-      <div class="field__heading">
+    <div class="group -mt-1 ml-7 grid gap-1">
+      <div class={RANGE_HEADING}>
         <label for={id()}>{props.label} background opacity</label>
-        <output for={id()}>{Math.round(props.value * 100)}%</output>
+        <output class={`min-w-[4ch] text-right ${OUTPUT}`} for={id()}>{Math.round(props.value * 100)}%</output>
       </div>
       <input
         id={id()}
+        class={RANGE}
         type="range"
         min="0"
         max="100"
@@ -187,11 +201,12 @@ function TextSizeOverride(props: {
   // Browsers step an empty number input from its min (8px); step from the inherited size instead.
   let spinDirection: 1 | -1 | null = null;
   return (
-    <div class={["size-override", { "size-override--inline": props.inline }]}>
-      <label for={props.id}>{props.label}</label>
-      <span class="size-override__input">
+    <div class={props.inline ? "block" : "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2"}>
+      <label class={props.inline ? "sr-only" : "field-label"} for={props.id}>{props.label}</label>
+      <span class="inline-flex items-center gap-1.5 text-[0.8125rem] text-subtle">
         <input
           id={props.id}
+          class="field min-h-8 w-[4.5rem] px-2 tabular-nums"
           type="number"
           inputmode="numeric"
           min={TEXT_SIZE_RANGE.min}
@@ -232,16 +247,16 @@ function TextSizeOverride(props: {
 
 function CheckField(props: { label: string; checked: boolean; disabled?: boolean; onChange(checked: boolean): void }) {
   return (
-    <Checkbox class="check" checked={props.checked} disabled={props.disabled} onChange={props.onChange}>
-      <Checkbox.Input class="check__input" />
-      <Checkbox.Control class="check__control">
+    <Checkbox class="flex min-h-6 items-center gap-2.5" checked={props.checked} disabled={props.disabled} onChange={props.onChange}>
+      <Checkbox.Input class="peer" />
+      <Checkbox.Control class="check cursor-pointer peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus data-disabled:cursor-not-allowed">
         <Checkbox.Indicator>
-          <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <svg class="block size-3.5" viewBox="0 0 16 16" fill="none" aria-hidden="true">
             <path d="m3.5 8 3 3 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
           </svg>
         </Checkbox.Indicator>
       </Checkbox.Control>
-      <Checkbox.Label class="check__label">{props.label}</Checkbox.Label>
+      <Checkbox.Label class="cursor-pointer text-sm text-fg data-disabled:cursor-not-allowed data-disabled:text-subtle">{props.label}</Checkbox.Label>
     </Checkbox>
   );
 }
@@ -277,7 +292,6 @@ export function App(props: { session: OverlaySession }) {
   });
   const [currentCard, setCurrentCard] = createSignal<CardInfo | null>(null);
   const [scannedHistoryEntry, setScannedHistoryEntry] = createSignal<ScannedHistoryEntry | null>(null);
-  const historySummary = createMemo(() => summarizeHistory(history(), settings.currency));
   const scryfall = new ScryfallClient();
   const mtgjson = new MtgJsonClient();
   // Sliders preview locally while dragging and commit on release.
@@ -795,34 +809,31 @@ export function App(props: { session: OverlaySession }) {
   });
 
   return (
-    <div class={["app", { mirror: settings.mirror, debug: settings.debug }]}>
-      <header class="topbar">
-        <a class="topbar__brand" href="./" aria-label="ManaCast home">
-          <img class="topbar__mark" src={`${import.meta.env.BASE_URL}manacast-mark.svg`} alt="" width="40" height="40" />
+    <div class={["app min-h-dvh", { mirror: settings.mirror, debug: settings.debug }]}>
+      <header class="flex h-14 items-center gap-3 border-b border-line px-4 sm:px-6">
+        <a class="flex min-h-6 items-center gap-2.5 rounded-control text-[1.0625rem] font-semibold text-fg no-underline" href="./" aria-label="ManaCast home">
+          <img class="size-8 shrink-0" src={`${import.meta.env.BASE_URL}manacast-mark.svg`} alt="" width="40" height="40" />
           <span>ManaCast</span>
         </a>
-        <div>
-          <h1>Streaming workspace</h1>
-        </div>
-        <a class="topbar__home" href="./">About ManaCast</a>
+        <h1 class="chip max-[999.98px]:sr-only">Streaming workspace</h1>
+        <a class="ml-auto inline-flex min-h-6 items-center text-sm text-muted no-underline transition-colors hover:text-fg" href="./">About ManaCast</a>
       </header>
-      <main class="layout">
-        <section class="preview" aria-labelledby="preview-title">
-          <div class="preview__heading">
+      <main class="mx-auto grid max-w-[1600px] items-start gap-10 px-4 pt-6 pb-12 sm:px-6 min-[1000px]:grid-cols-[minmax(0,1fr)_25rem] min-[1000px]:px-8 min-[1000px]:pt-8">
+        <section class="min-w-0" aria-labelledby="preview-title">
+          <div class="mb-5 flex flex-wrap items-end justify-between gap-4">
             <div>
-              <h2 id="preview-title">Your stream, in view.</h2>
-              <p>Camera preview with your OBS overlay. Video stays in this browser.</p>
+              <h2 id="preview-title" class="text-[1.75rem] leading-tight font-medium tracking-tight">Stream preview</h2>
+              <p class="mt-1.5 text-sm text-muted">Camera preview with your OBS overlay. Video stays in this browser.</p>
             </div>
-            <div class="preview__actions">
+            <div class="flex flex-wrap gap-2 sm:justify-end">
               {editing() && (
-                <Button type="button" class="button button--secondary" onClick={resetLayout}>
+                <Button type="button" class="btn btn-secondary" onClick={resetLayout}>
                   Reset layout
                 </Button>
               )}
               <Button
                 type="button"
-                class="button button--secondary"
-                hidden={activeTab() !== "overlay" && !editing()}
+                class="btn btn-secondary aria-pressed:border-accent aria-pressed:text-accent"
                 aria-pressed={editing() ? "true" : "false"}
                 onClick={() => {
                   setActiveTab("overlay");
@@ -834,8 +845,7 @@ export function App(props: { session: OverlaySession }) {
               </Button>
               <Button
                 type="button"
-                class="button button--secondary"
-                hidden={activeTab() !== "recognition" && !editingZones()}
+                class="btn btn-secondary aria-pressed:border-accent aria-pressed:text-accent"
                 disabled={cameraState() !== "on"}
                 aria-pressed={editingZones() ? "true" : "false"}
                 onClick={() => {
@@ -849,28 +859,34 @@ export function App(props: { session: OverlaySession }) {
               <Button
                 id="camera-toggle"
                 type="button"
-                class={["button", { "button--primary": cameraState() === "off", "button--secondary": cameraState() !== "off" }]}
+                class={`btn ${cameraState() === "off" ? "btn-primary" : "btn-secondary"}`}
                 onClick={toggleCamera}
               >
                 {cameraState() === "off" ? "Start camera" : "Stop camera"}
               </Button>
             </div>
           </div>
-          <div class={["preview__frame", { "preview__frame--editing": editing() }]} ref={frame}>
-            <div class="stage" ref={stage} />
-            <div class={["preview__empty", { "preview__empty--hidden": cameraState() === "on" }]} aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none">
+          <div
+            class={`relative aspect-video overflow-hidden rounded-box border bg-inset ${editing() ? "border-accent outline-2 outline-offset-2 outline-accent" : "border-line"}`}
+            ref={frame}
+          >
+            <div class="stage absolute inset-0" ref={stage} />
+            <div
+              class={`pointer-events-none absolute inset-0 z-1 flex-col items-center justify-center gap-1 p-6 text-center text-muted ${cameraState() === "on" ? "hidden" : "flex"}`}
+              aria-hidden="true"
+            >
+              <svg class="mb-2 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
                 <rect x="3" y="6" width="13" height="12" rx="2" />
                 <path d="m16 10 5-3v10l-5-3z" />
               </svg>
-              <strong>{cameraState() === "starting" ? "Starting camera…" : "Camera is off"}</strong>
-              <span>
+              <strong class="text-[0.9375rem] font-medium text-fg">{cameraState() === "starting" ? "Starting camera…" : "Camera is off"}</strong>
+              <span class="text-sm">
                 {cameraState() === "starting" ? "Waiting for camera access." : "Start your camera to see the preview here."}
               </span>
             </div>
             <iframe
               ref={previewFrame}
-              class="preview__overlay"
+              class={`absolute top-0 left-0 z-2 h-[1080px] w-[1920px] origin-top-left border-0 bg-transparent ${editing() ? "pointer-events-auto" : "pointer-events-none"}`}
               title="Overlay preview"
               tabindex={editing() ? "0" : "-1"}
               src={previewUrl()}
@@ -886,49 +902,55 @@ export function App(props: { session: OverlaySession }) {
               onDone={() => setEditingZones(false)}
             />
           )}
-          <p class="preview__hint" hidden={!editing()}>
+          <p class="mt-2.5 text-[0.8125rem] leading-relaxed text-accent" hidden={!editing()}>
             Drag the enabled components to position them on the OBS canvas.
           </p>
           <p
-            class={[
-              "status",
-              {
-                "status--error": status().error,
-                "status--active": !status().error && cameraState() === "on" && modelStatus().kind === "ready",
-              },
-            ]}
+            class={`mt-3 flex items-start gap-2.5 text-sm leading-normal ${status().error ? "text-danger" : "text-muted"}`}
             role="status"
           >
-            <span class="status__dot" aria-hidden="true" />
+            <span
+              class={`mt-[0.45rem] size-1.5 shrink-0 rounded-full ${
+                status().error
+                  ? "bg-danger"
+                  : cameraState() === "on" && modelStatus().kind === "ready" ? "bg-success" : "bg-subtle"
+              }`}
+              aria-hidden="true"
+            />
             {status().text}
           </p>
 
-          <div class="stream-summary" aria-label="Scanner overview">
-            <a href="#history-panel">
-              <span>Saved cards</span><strong>{history().length}</strong>
-            </a>
-            <div><span>Saved value</span><strong>{historySummary().text}</strong></div>
-            <button type="button" onClick={() => setActiveTab("obs")}>
-              <span>OBS connection</span>
-              <strong>{obsStatus().state === "connected" ? "Connected" : "Set up OBS"}</strong>
+          <div class="mt-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-box bg-focus/10 px-5 py-4">
+            <p class="max-w-[60ch] flex-[1_1_20rem] text-sm leading-relaxed text-muted">
+              <strong class="block font-medium text-focus">Keep this tab open while streaming.</strong> OBS displays card information without accessing your camera.
+            </p>
+            <button type="button" class="group grid cursor-pointer justify-items-start gap-0.5 rounded-control py-1 text-left" onClick={() => setActiveTab("obs")}>
+              <span class="text-[0.8125rem] text-muted">OBS connection</span>
+              <strong class="text-base font-semibold text-accent underline decoration-accent/45 underline-offset-[0.2em] group-hover:decoration-accent">
+                {obsStatus().state === "connected" ? "Connected" : "Set up OBS"}
+              </strong>
             </button>
           </div>
-          <p class="preview__footnote">Keep this tab open while streaming. OBS displays card information without accessing your camera.</p>
-          <div id="history-panel">
-            <p class="history__error" role="alert" hidden={!historyError()}>{historyError()}</p>
+          <div id="history-panel" class="mt-12">
+            <p class={`mb-3 ${ERROR}`} role="alert" hidden={!historyError()}>{historyError()}</p>
             <HistoryPanel entries={history()} currency={settings.currency} client={scryfall}
               onAdd={addToHistory}
               onReplace={(id, card) => updateHistory(history().map((entry) => entry.id === id ? replaceHistoryCard(entry, card) : entry))}
               onRemove={(ids) => updateHistory(removeHistoryEntries(history(), ids))}
+              onRestore={(before, ids) => updateHistory(restoreHistoryEntries(history(), before, ids))}
             />
           </div>
         </section>
 
-        <aside class="sidebar" aria-label="Stream controls">
-          <div class="tabs" role="tablist" aria-label="Scanner panels">
+        <aside
+          class="min-w-0 min-[1000px]:sticky min-[1000px]:top-6 min-[1000px]:-mx-1 min-[1000px]:max-h-[calc(100dvh-3rem)] min-[1000px]:overflow-y-auto min-[1000px]:px-1"
+          aria-label="Stream controls"
+        >
+          <div class="z-4 flex overflow-x-auto border-b border-line bg-canvas min-[1000px]:sticky min-[1000px]:top-0" role="tablist" aria-label="Scanner panels">
             <For each={WORKSPACE_TABS} keyed={(tab) => tab.id}>
               {(tab) => (
                 <button type="button" role="tab" id={`${tab().id}-tab`}
+                  class="tab shrink-0 px-2 focus-visible:-outline-offset-2 max-sm:px-1.5 max-sm:text-[0.8125rem]"
                   aria-controls={tab().id === "obs" ? "obs-panel" : "settings-panel"}
                   aria-selected={activeTab() === tab().id ? "true" : "false"}
                   tabindex={activeTab() === tab().id ? 0 : -1}
@@ -939,28 +961,29 @@ export function App(props: { session: OverlaySession }) {
               )}
             </For>
           </div>
-          <section id="obs-panel" class="source" role="tabpanel" aria-labelledby="obs-tab" hidden={activeTab() !== "obs"}>
-            <div class="source__heading">
+          <section id="obs-panel" class="pt-6 pb-2" role="tabpanel" aria-labelledby="obs-tab" hidden={activeTab() !== "obs"}>
+            <div class="mb-4 flex items-start justify-between gap-4">
               <div>
-                <h2>OBS Browser Source</h2>
-                <p>Copy this URL into an OBS Browser Source.</p>
+                <h2 class="text-lg leading-snug font-medium">OBS Browser Source</h2>
+                <p class="mt-1 text-sm text-muted">Copy this URL into an OBS Browser Source.</p>
               </div>
-              <span class="source__resolution">{CANVAS.width} × {CANVAS.height}</span>
+              <span class="chip mt-1 shrink-0 tabular-nums">{CANVAS.width} × {CANVAS.height}</span>
             </div>
-            <div class="copy">
-              <input type="text" readonly aria-label="OBS Browser Source URL" value={obsUrlPreview()} />
-              <Button type="button" class="button button--secondary" onClick={() => void copyUrl()}>
+            <div class="flex gap-2">
+              <input class="field flex-1 text-[0.8125rem]" type="text" readonly aria-label="OBS Browser Source URL" value={obsUrlPreview()} />
+              <Button type="button" class="btn btn-secondary shrink-0" onClick={() => void copyUrl()}>
                 {copied() ? "Copied" : "Copy URL"}
               </Button>
             </div>
-            <p class="help">
+            <p class={`mt-3 ${HELP}`}>
               Card data stays on this computer. The copied URL includes the OBS password so the Browser Source can log in automatically; treat it as a secret.
             </p>
-            <fieldset class="obs-connection">
-              <legend>Local OBS WebSocket</legend>
-              <label>
+            <fieldset class="mt-6 grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-3 border-t border-line pt-5">
+              <legend class="float-left col-span-full mb-1 w-full text-sm font-medium text-fg">Local OBS WebSocket</legend>
+              <label class={LABEL}>
                 Port
                 <input
+                  class="field tabular-nums"
                   type="number"
                   min="1"
                   max="65535"
@@ -971,29 +994,30 @@ export function App(props: { session: OverlaySession }) {
                   }}
                 />
               </label>
-              <label>
+              <label class={LABEL}>
                 Password
                 <input
+                  class="field"
                   type="password"
                   autocomplete="new-password"
                   value={obsSettings().password}
                   onChange={(event) => updateObsSettings({ password: event.currentTarget.value })}
                 />
               </label>
-              <p class="help" role="status">
-                OBS WebSocket: {obsStatusText()}
+              <p class={`col-span-full ${obsStatus().state === "error" ? ERROR : HELP}`} role="status">
+                {obsStatus().state === "error" ? obsStatusText() : `OBS WebSocket: ${obsStatusText()}`}
               </p>
-              <p class="help">In OBS, enable the WebSocket server in Tools → WebSocket Server Settings. Enter its password here, then copy the URL again. Your browser may ask permission to connect to the local network.</p>
+              <p class={`col-span-full ${HELP}`}>In OBS, enable the WebSocket server in Tools → WebSocket Server Settings. Enter its password here, then copy the URL again. Your browser may ask permission to connect to the local network.</p>
             </fieldset>
           </section>
-        <form id="settings-panel" role="tabpanel" aria-labelledby={`${activeTab()}-tab`} hidden={activeTab() === "obs"} class="controls" autocomplete="off" onSubmit={(event) => event.preventDefault()}>
-          <div class="controls__heading">
-            <h2>{currentPanel().title}</h2>
-            <p>{currentPanel().hint}</p>
+        <form id="settings-panel" role="tabpanel" aria-labelledby={`${activeTab()}-tab`} hidden={activeTab() === "obs"} class="min-w-0 pt-6 pb-2" autocomplete="off" onSubmit={(event) => event.preventDefault()}>
+          <div class="mb-5">
+            <h2 class="text-lg leading-snug font-medium">{currentPanel().title}</h2>
+            <p class="mt-1 text-sm text-muted">{currentPanel().hint}</p>
           </div>
-          <div class="control-group" hidden={activeTab() !== "camera"}>
-            <fieldset>
-              <legend>Camera</legend>
+          <div hidden={activeTab() !== "camera"}>
+            <fieldset class={FIELDSET}>
+              <legend class="sr-only">Camera</legend>
               <SelectField
                 label="Device"
                 value={settings.camera}
@@ -1010,16 +1034,17 @@ export function App(props: { session: OverlaySession }) {
             </fieldset>
           </div>
 
-          <div class="control-group" hidden={activeTab() !== "recognition"}>
-            <fieldset>
-              <legend>Recognition</legend>
-              <div class="range-field">
-                <div class="field__heading">
+          <div hidden={activeTab() !== "recognition"}>
+            <fieldset class={FIELDSET}>
+              <legend class="sr-only">Recognition</legend>
+              <div class="group grid gap-1">
+                <div class={RANGE_HEADING}>
                   <label for="match-threshold">Match threshold</label>
-                  <output for="match-threshold">{thresholdDraft().toFixed(2)}</output>
+                  <output class={OUTPUT} for="match-threshold">{thresholdDraft().toFixed(2)}</output>
                 </div>
                 <input
                   id="match-threshold"
+                  class={RANGE}
                   type="range"
                   min="0"
                   max="1"
@@ -1029,9 +1054,10 @@ export function App(props: { session: OverlaySession }) {
                   onChange={(event) => commit("threshold", event.currentTarget.value)}
                 />
               </div>
-              <label>
+              <label class={LABEL}>
                 Card details stay for (seconds, 0 = until next card)
                 <input
+                  class="field tabular-nums"
                   type="number"
                   min="0"
                   max="3600"
@@ -1040,9 +1066,10 @@ export function App(props: { session: OverlaySession }) {
                   onChange={(event) => commit("duration", event.currentTarget.value)}
                 />
               </label>
-              <label>
+              <label class={LABEL}>
                 Set codes (comma-separated)
                 <input
+                  class="field"
                   type="text"
                   placeholder="woe,mom"
                   value={settings.setCodes.join(",")}
@@ -1058,26 +1085,27 @@ export function App(props: { session: OverlaySession }) {
                 ]}
                 onChange={(value) => commit("booster", value)}
               />
-              <p class="help">With Collector booster selected, set codes identify the booster products; bonus-sheet cards from other sets are included.</p>
-              <label>
+              <p class={`-mt-2 ${HELP}`}>With Collector booster selected, set codes identify the booster products; bonus-sheet cards from other sets are included.</p>
+              <label class={LABEL}>
                 Scryfall search query
                 <input
+                  class="field"
                   type="text"
                   placeholder="t:creature"
                   value={settings.query}
                   onChange={(event) => commit("query", event.currentTarget.value)}
                 />
               </label>
-              <div>
+              <div class="grid gap-1.5">
                 <CheckField
                   label="Assume scanned cards are foil when available"
                   checked={settings.assumeFoil}
                   onChange={(on) => commit("assumefoil", on ? "1" : "0")}
                 />
-                <p class="help">Only new scans are affected. USD and EUR prices prefer foil when the identified printing has a foil finish.</p>
+                <p class={`pl-7 ${HELP}`}>Only new scans are affected. USD and EUR prices prefer foil when the identified printing has a foil finish.</p>
               </div>
-              <fieldset class="subgroup check-list">
-                <legend>Ignore recognized cards</legend>
+              <fieldset class={`${SUBGROUP} gap-2.5`}>
+                <legend class={`${SUBGROUP_LEGEND} mb-0.5`}>Ignore recognized cards</legend>
                 <CheckField
                   label="Ignore art cards"
                   checked={settings.ignoreArtCards}
@@ -1093,22 +1121,23 @@ export function App(props: { session: OverlaySession }) {
                   checked={settings.ignoreNonPlayableCards}
                   onChange={(on) => commit("ignoreunplayable", on ? "1" : "0")}
                 />
-                <p class="help">Cards with no legal or restricted Scryfall format include art cards and tokens. Ignored cards are not shown or added to history automatically.</p>
+                <p class={`mt-1 ${HELP}`}>Cards with no legal or restricted Scryfall format include art cards and tokens. Ignored cards are not shown or added to history automatically.</p>
               </fieldset>
             </fieldset>
           </div>
 
-          <div class="control-group" hidden={activeTab() !== "effects"}>
-            <fieldset>
-              <legend>Valuable card celebration</legend>
+          <div hidden={activeTab() !== "effects"}>
+            <fieldset class={FIELDSET}>
+              <legend class="sr-only">Valuable card celebration</legend>
               <CheckField
                 label="Celebrate valuable cards"
                 checked={settings.celebrationEnabled}
                 onChange={(on) => commit("celebrate", on ? "1" : "0")}
               />
-              <label>
+              <label class={LABEL}>
                 Celebrate at or above ({CURRENCY_LABELS[settings.currency]})
                 <input
+                  class="field tabular-nums"
                   type="number"
                   min="0"
                   step="0.01"
@@ -1117,7 +1146,7 @@ export function App(props: { session: OverlaySession }) {
                   onChange={(event) => commit("celebrateAt", event.currentTarget.value)}
                 />
               </label>
-              <p class="help">Uses the selected overlay price and its finish fallback. Each newly detected card celebrates once in the preview and OBS.</p>
+              <p class={`-mt-2 ${HELP}`}>Uses the selected overlay price and its finish fallback. Each newly detected card celebrates once in the preview and OBS.</p>
               <CheckField
                 label="Play celebration sound"
                 checked={settings.celebrationSound}
@@ -1135,9 +1164,10 @@ export function App(props: { session: OverlaySession }) {
                 disabled={!settings.celebrationEnabled || !settings.celebrationSound || soundLoading()}
                 onChange={(value) => chooseSound(value as CelebrationSoundChoice)}
               />
-              <label>
+              <label class={LABEL}>
                 Custom sound (MP3 or WAV, up to 256 KB)
                 <input
+                  class="max-w-full min-w-0 cursor-pointer text-[0.8125rem] text-muted file:mr-3 file:min-h-9 file:cursor-pointer file:rounded-control file:border file:border-line file:bg-raised file:px-3.5 file:py-1.5 file:text-sm file:font-semibold file:text-fg file:transition-colors enabled:hover:file:border-control enabled:hover:file:bg-hover disabled:cursor-not-allowed disabled:file:cursor-not-allowed disabled:file:text-subtle"
                   type="file"
                   accept=".mp3,.wav,audio/mpeg,audio/wav,audio/x-wav"
                   disabled={!settings.celebrationEnabled || !settings.celebrationSound || soundLoading()}
@@ -1147,24 +1177,24 @@ export function App(props: { session: OverlaySession }) {
                   }}
                 />
               </label>
-              <p class="help" role="status">{soundLoading() ? "Saving sound..." : customSound() ? `Saved custom sound: ${customSound()!.name}` : "Choose an included sound or upload your own."}</p>
-              <div class="celebration-actions">
-                <Button type="button" class="button button--secondary" disabled={!settings.celebrationEnabled || soundLoading()} onClick={celebrate}>
+              <p class={`-mt-2 ${HELP}`} role="status">{soundLoading() ? "Saving sound..." : customSound() ? `Saved custom sound: ${customSound()!.name}` : "Choose an included sound or upload your own."}</p>
+              <div class="flex flex-wrap items-center gap-2.5">
+                <Button type="button" class="btn btn-secondary" disabled={!settings.celebrationEnabled || soundLoading()} onClick={celebrate}>
                   Test celebration
                 </Button>
-                <Button type="button" class="button button--secondary" hidden={!customSound()} disabled={soundLoading()} onClick={resetSound}>
+                <Button type="button" class="btn btn-secondary" hidden={!customSound()} disabled={soundLoading()} onClick={resetSound}>
                   Remove custom sound
                 </Button>
-                <a href={DEFAULT_CELEBRATION_SOUND} download="tada_fanfare.mp3">Download tada_fanfare.mp3</a>
+                <a class="inline-flex min-h-6 items-center text-[0.8125rem] text-focus underline decoration-focus/45 hover:decoration-focus" href={DEFAULT_CELEBRATION_SOUND} download="tada_fanfare.mp3">Download tada_fanfare.mp3</a>
               </div>
-              <p class="help">Sound is saved in this browser. In OBS, enable audio monitoring if you want to hear it locally; browser audio permissions may require interaction.</p>
-              <p class="history__error" role="alert" hidden={!soundError()}>{soundError()}</p>
+              <p class={HELP}>Sound is saved in this browser. In OBS, enable audio monitoring if you want to hear it locally; browser audio permissions may require interaction.</p>
+              <p class={ERROR} role="alert" hidden={!soundError()}>{soundError()}</p>
             </fieldset>
           </div>
 
-          <div class="control-group" hidden={activeTab() !== "overlay"}>
-            <fieldset>
-              <legend>Overlay</legend>
+          <div hidden={activeTab() !== "overlay"}>
+            <fieldset class={FIELDSET}>
+              <legend class="sr-only">Overlay</legend>
               <SelectField
                 label="Price"
                 value={settings.currency}
@@ -1176,7 +1206,7 @@ export function App(props: { session: OverlaySession }) {
                 checked={settings.allFinishes}
                 onChange={(on) => commit("finishes", on ? "1" : "0")}
               />
-              <div class="detail-setting">
+              <div class={DETAIL_SETTING}>
                 <CheckField label="Show total value" checked={settings.showTotal} onChange={(on) => commit("total", on ? "1" : "0")} />
                 <TextSizeOverride
                   id="total-text-size"
@@ -1193,8 +1223,8 @@ export function App(props: { session: OverlaySession }) {
               <CheckField label="Show highest value card" checked={settings.showHighest} onChange={(on) => commit("highest", on ? "1" : "0")} />
               <BackgroundOpacityField component="highest" label="Highest-value card" value={settings.backgroundOpacity.highest}
                 disabled={!settings.showHighest} onChange={(value) => commitBackgroundOpacity("highest", value)} />
-              <fieldset class="subgroup">
-                <legend>Previous cards</legend>
+              <fieldset class={SUBGROUP}>
+                <legend class={SUBGROUP_LEGEND}>Previous cards</legend>
                 <CheckField label="Show previous cards" checked={settings.showPrevious}
                   onChange={(on) => commit("previous", on ? "1" : "0")} />
                 <SelectField
@@ -1209,8 +1239,8 @@ export function App(props: { session: OverlaySession }) {
                 />
                 <BackgroundOpacityField component="previous" label="Previous cards" value={settings.backgroundOpacity.previous}
                   disabled={!settings.showPrevious} onChange={(value) => commitBackgroundOpacity("previous", value)} />
-                <fieldset class="check-list">
-                  <legend>Show for each card</legend>
+                <fieldset class={CHECK_LIST}>
+                  <legend class={CHECK_LIST_LEGEND}>Show for each card</legend>
                   <For each={[...PREVIOUS_CARD_FIELDS]} keyed={(field) => field}>
                     {(field) => (
                       <CheckField
@@ -1222,48 +1252,52 @@ export function App(props: { session: OverlaySession }) {
                     )}
                   </For>
                 </fieldset>
-                <p class="help">Shows recent saved cards, excluding the currently displayed card.</p>
+                <p class={HELP}>Shows recent saved cards, excluding the currently displayed card.</p>
               </fieldset>
-              <SelectField
-                label="Theme"
-                value={settings.theme}
-                options={[
-                  { value: "dark", label: "Dark" },
-                  { value: "light", label: "Light" },
-                ]}
-                onChange={(value) => commit("theme", value)}
-              />
-              <label>
-                Accent color
-                <input
-                  type="color"
-                  value={expandHex(settings.accent)}
-                  onChange={(event) => commit("accent", event.currentTarget.value)}
+              <div class={`${SUBGROUP} gap-4`}>
+                <SelectField
+                  label="Theme"
+                  value={settings.theme}
+                  options={[
+                    { value: "dark", label: "Dark" },
+                    { value: "light", label: "Light" },
+                  ]}
+                  onChange={(value) => commit("theme", value)}
                 />
-              </label>
-              <div class="range-field">
-                <div class="field__heading">
-                  <label for="text-size">Text size</label>
-                  <output for="text-size">{textSizeDraft()} px</output>
+                <label class={LABEL}>
+                  Accent color
+                  <input
+                    class="h-9 w-13 cursor-pointer rounded-control border border-control bg-inset p-0.5"
+                    type="color"
+                    value={expandHex(settings.accent)}
+                    onChange={(event) => commit("accent", event.currentTarget.value)}
+                  />
+                </label>
+                <div class="group grid gap-1">
+                  <div class={RANGE_HEADING}>
+                    <label for="text-size">Text size</label>
+                    <output class={OUTPUT} for="text-size">{textSizeDraft()} px</output>
+                  </div>
+                  <input
+                    id="text-size"
+                    class={RANGE}
+                    type="range"
+                    min={TEXT_SIZE_RANGE.min}
+                    max={TEXT_SIZE_RANGE.max}
+                    step="1"
+                    value={textSizeDraft()}
+                    onInput={(event) => setTextSizeDraft(event.currentTarget.valueAsNumber)}
+                    onChange={(event) => commit("ts", event.currentTarget.value)}
+                  />
                 </div>
-                <input
-                  id="text-size"
-                  type="range"
-                  min={TEXT_SIZE_RANGE.min}
-                  max={TEXT_SIZE_RANGE.max}
-                  step="1"
-                  value={textSizeDraft()}
-                  onInput={(event) => setTextSizeDraft(event.currentTarget.valueAsNumber)}
-                  onChange={(event) => commit("ts", event.currentTarget.value)}
-                />
+                <CheckField label="Debug info" checked={settings.debug} onChange={(on) => commit("debug", on ? "1" : "0")} />
               </div>
-              <CheckField label="Debug info" checked={settings.debug} onChange={(on) => commit("debug", on ? "1" : "0")} />
 
-              <fieldset class="subgroup">
-                <legend>Pinned card details</legend>
+              <fieldset class={SUBGROUP}>
+                <legend class={SUBGROUP_LEGEND}>Pinned card details</legend>
                 <CheckField label="Card picture" checked={settings.showImage} onChange={(on) => commit("image", on ? "1" : "0")} />
-                <p class="help">Text sizes are in pixels. Leave empty to use the size shown. Opacity changes backgrounds only, not text or artwork.</p>
-                <div class="detail-setting">
+                <p class={HELP}>Text sizes are in pixels. Leave empty to use the size shown. Opacity changes backgrounds only, not text or artwork.</p>
+                <div class={DETAIL_SETTING}>
                   <CheckField label="Card name" checked={settings.showName} onChange={(on) => commit("name", on ? "1" : "0")} />
                   <TextSizeOverride
                     id="name-text-size"
@@ -1277,7 +1311,7 @@ export function App(props: { session: OverlaySession }) {
                 </div>
                 <BackgroundOpacityField component="name" label="Card name" value={settings.backgroundOpacity.name}
                   disabled={!settings.showName} onChange={(value) => commitBackgroundOpacity("name", value)} />
-                <div class="detail-setting">
+                <div class={DETAIL_SETTING}>
                   <CheckField label="Card details" checked={settings.showDetails} onChange={(on) => commit("info", on ? "1" : "0")} />
                   <TextSizeOverride
                     id="details-text-size"
@@ -1291,11 +1325,11 @@ export function App(props: { session: OverlaySession }) {
                 </div>
                 <BackgroundOpacityField component="details" label="Card details" value={settings.backgroundOpacity.details}
                   disabled={!settings.showDetails} onChange={(value) => commitBackgroundOpacity("details", value)} />
-                <fieldset class="check-list">
-                  <legend>Details shown</legend>
+                <fieldset class={CHECK_LIST}>
+                  <legend class={CHECK_LIST_LEGEND}>Details shown</legend>
                   <For each={[...DETAIL_FIELDS]} keyed={(field) => field}>
                     {(field) => (
-                      <div class="detail-setting">
+                      <div class={DETAIL_SETTING}>
                       <CheckField
                         label={DETAIL_FIELD_LABELS[field()]}
                         checked={settings.details.includes(field())}
@@ -1316,13 +1350,13 @@ export function App(props: { session: OverlaySession }) {
                 </fieldset>
               </fieldset>
 
-              <fieldset class="subgroup">
-                <legend>Follow panel</legend>
+              <fieldset class={SUBGROUP}>
+                <legend class={SUBGROUP_LEGEND}>Follow panel</legend>
                 <CheckField label="Follow the card" checked={settings.follow} onChange={(on) => commit("follow", on ? "1" : "0")} />
                 <BackgroundOpacityField component="follow" label="Follow panel" value={settings.backgroundOpacity.follow}
                   disabled={!settings.follow} onChange={(value) => commitBackgroundOpacity("follow", value)} />
-                <fieldset class="check-list">
-                  <legend>Sides</legend>
+                <fieldset class={CHECK_LIST}>
+                  <legend class={CHECK_LIST_LEGEND}>Sides</legend>
                   <For each={[...FOLLOW_SIDES]} keyed={(side) => side}>
                     {(side) => (
                       <CheckField
@@ -1342,7 +1376,7 @@ export function App(props: { session: OverlaySession }) {
                   disabled={!settings.follow}
                   onChange={(size) => commit("fts", sizeParam(size))}
                 />
-                <p class="help">Shows a compact panel beside the tracked card, on the enabled side with the most free space.</p>
+                <p class={HELP}>Shows a compact panel beside the tracked card, on the enabled side with the most free space.</p>
               </fieldset>
             </fieldset>
           </div>

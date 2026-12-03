@@ -1,0 +1,134 @@
+@import "tailwindcss";
+@import "../fonts.css";
+
+/*
+ * ManaCast design system on Tailwind v4.
+ * Structure and feel follow kobalte.dev: quiet near-black neutrals, thin
+ * rules, medium-weight headings, a single accent. ManaCast keeps its own
+ * accent (yellow), focus (teal), typeface (Allo) and logo.
+ * Kobalte state attributes (data-checked, data-disabled, data-pressed…) are
+ * styled with Tailwind's native `data-*:` variants; no plugin is required.
+ */
+
+@theme {
+  --font-sans: "Allo", system-ui, sans-serif;
+
+  /* Neutrals, darkest to lightest. */
+  --color-inset: #111214;
+  --color-canvas: #18191b;
+  --color-raised: #212326;
+  --color-hover: #2a2d30;
+  --color-line: #2e3134;
+  --color-control: #6b7177;
+  --color-subtle: #8f9498;
+  --color-muted: #a9aeb0;
+  --color-fg: #f4f5f0;
+
+  /* Yellow has work: actions, selected controls, live results. */
+  --color-accent: #ffd45c;
+  --color-accent-hover: #ffe18a;
+  --color-on-accent: #1a1405;
+
+  --color-focus: #8ae6da;
+  --color-danger: #ffb4ad;
+  --color-success: #76cfa6;
+
+  --radius-chip: 0.25rem;
+  --radius-control: 0.4rem;
+  --radius-box: 0.5rem;
+}
+
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+
+  html {
+    scrollbar-color: var(--color-control) var(--color-canvas);
+    scrollbar-width: thin;
+  }
+
+  body {
+    @apply bg-canvas font-sans text-fg antialiased;
+  }
+
+  [hidden] {
+    display: none !important;
+  }
+
+  ::selection {
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+  }
+
+  a {
+    text-underline-offset: 0.2em;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      scroll-behavior: auto !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+/* Shared primitives. Compose with regular utilities at the call site. */
+
+@utility btn {
+  @apply inline-flex min-h-9 cursor-pointer items-center justify-center gap-2 rounded-control border border-transparent px-3.5 py-1.5 text-sm font-semibold whitespace-nowrap transition-[color,background-color,border-color];
+  @apply disabled:cursor-not-allowed disabled:border-line disabled:bg-transparent disabled:text-subtle;
+  @apply data-disabled:cursor-not-allowed data-disabled:border-line data-disabled:bg-transparent data-disabled:text-subtle;
+}
+
+@utility btn-primary {
+  @apply bg-accent text-on-accent hover:bg-accent-hover;
+}
+
+@utility btn-secondary {
+  @apply border-line bg-raised text-fg hover:border-control hover:bg-hover;
+}
+
+@utility btn-ghost {
+  @apply text-muted hover:bg-raised hover:text-fg;
+}
+
+@utility btn-sm {
+  @apply min-h-7 px-2.5 py-1 text-xs;
+}
+
+@utility field {
+  @apply min-h-9 w-full min-w-0 rounded-control border border-control bg-inset px-3 py-1.5 text-sm text-fg;
+  @apply disabled:cursor-not-allowed disabled:border-line disabled:text-subtle;
+}
+
+@utility field-label {
+  @apply text-[0.8125rem] leading-snug text-muted;
+}
+
+/* Kobalte Checkbox.Control */
+@utility check {
+  @apply grid size-[1.125rem] shrink-0 place-items-center rounded-chip border border-control bg-inset text-on-accent;
+  @apply data-checked:border-accent data-checked:bg-accent;
+  @apply data-disabled:border-line data-disabled:bg-transparent;
+}
+
+/* Underline tab, as on kobalte.dev. */
+@utility tab {
+  @apply -mb-px inline-flex min-h-10 cursor-pointer items-center border-b-2 border-transparent px-3 text-sm font-medium whitespace-nowrap text-muted transition-[color,border-color] hover:text-fg;
+  @apply aria-selected:border-accent aria-selected:text-fg;
+}
+
+/* Inline token chip, like Kobalte's inline code. */
+@utility chip {
+  @apply inline-flex items-center rounded-chip bg-raised px-1.5 py-0.5 text-xs font-medium text-muted;
+}

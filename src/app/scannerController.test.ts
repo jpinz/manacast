@@ -19,6 +19,36 @@ const events: ScannerEvents = {
 };
 
 describe("ScannerController", () => {
+  it("explains load failures instead of showing the raw error", async () => {
+    const target = { replaceChildren: vi.fn() } as unknown as HTMLElement;
+    const onError = vi.fn();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const failingModel = new ScannerController(
+      target,
+      { camera: {}, catalog: { setCodes: [], booster: "", query: "" }, threshold: 0.5, ignoreZones: [] },
+      { ...events, onError },
+      vi.fn(async () => { throw new SyntaxError("Unexpected token '<'"); }),
+      vi.fn(),
+    );
+    failingModel.start();
+    await failingModel.idle;
+    expect(onError).toHaveBeenLastCalledWith("Couldn't load the card scanner. Check your connection, then press “Start camera” to try again.");
+
+    const failingCatalog = new ScannerController(
+      target,
+      { camera: {}, catalog: { setCodes: ["w-e"], booster: "", query: "" }, threshold: 0.5, ignoreZones: [] },
+      { ...events, onError },
+      vi.fn(),
+      vi.fn(async () => { throw new Error("Set codes must contain only letters and numbers."); }),
+    );
+    failingCatalog.start();
+    await failingCatalog.idle;
+    expect(onError).toHaveBeenLastCalledWith(
+      "Couldn't load the card list: Set codes must contain only letters and numbers. Check the Recognition filters, then press “Start camera” to try again.",
+    );
+    vi.restoreAllMocks();
+  });
+
   it("resolves Scryfall filters before loading and starts the scanner", async () => {
     const applet = new FakeApplet();
     const target = { replaceChildren: vi.fn() } as unknown as HTMLElement;

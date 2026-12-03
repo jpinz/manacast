@@ -1,4 +1,5 @@
 import solid from "@solidjs/vite-plugin";
+import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "vite";
 import { overlayRelayPlugin } from "./server/overlayRelay";
 
@@ -11,7 +12,7 @@ const isolationHeaders = {
 
 export default defineConfig({
   base: "./",
-  plugins: [solid(), overlayRelayPlugin()],
+  plugins: [tailwindcss(), solid(), overlayRelayPlugin()],
   server: { headers: isolationHeaders },
   preview: { headers: isolationHeaders },
   build: {

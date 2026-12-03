@@ -1,6 +1,7 @@
 import { createEffect, createSignal, onSettled, Show } from "solid-js";
 import type { CelebrationEvent } from "../obsWebSocket";
 import { soundSource } from "../celebration";
+import { NOTICE } from "./Panel";
 
 interface Particle {
   x: number;
@@ -104,7 +105,7 @@ export function Celebration(props: { event: CelebrationEvent | null; sound: bool
     <>
       <canvas ref={canvas} aria-hidden="true" style={{ position: "fixed", inset: "0", width: "100%", height: "100%", "pointer-events": "none", "z-index": "20" }} />
       <Show when={soundBlocked()}>
-        <button type="button" class="notice" onClick={() => playSound(props.event?.sound ?? null)}>
+        <button type="button" class={`${NOTICE} cursor-pointer`} onClick={() => playSound(props.event?.sound ?? null)}>
           Enable celebration sound
         </button>
       </Show>
